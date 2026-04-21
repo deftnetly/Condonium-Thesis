@@ -5,8 +5,9 @@ import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { REGIONS, YEARS, getHistoricalData, mockTowers, type Region } from '../data/mockData';
+import { REGIONS, YEARS, getHistoricalData, type Region } from '../data/mockData';
 import { getTowerStatsForRegion } from '../data/towerStats';
+import { useTowers } from '../context/TowersContext';
 
 type ReportsPageProps = {
   role: 'admin' | 'customer';
@@ -32,13 +33,14 @@ const reportHistory = [
 ];
 
 export function ReportsPage({ role }: ReportsPageProps) {
+  const { towers, loading, error } = useTowers();
   const [selectedYear, setSelectedYear] = useState<number>(2026);
   const [selectedRegion, setSelectedRegion] = useState<Region | 'All'>('All');
   const [reportType, setReportType] = useState<ReportType>('summary');
   const [exportFormat, setExportFormat] = useState<ExportFormat>('pdf');
 
   const historicalData = getHistoricalData(selectedYear);
-  const towerStats = useMemo(() => getTowerStatsForRegion(selectedRegion), [selectedRegion]);
+  const towerStats = useMemo(() => getTowerStatsForRegion(selectedRegion, towers), [selectedRegion, towers]);
   const displayedRegions = towerStats.displayedStats;
   const totalPopulation = towerStats.population;
   const totalTowers = towerStats.towers;
@@ -60,7 +62,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
     { name: 'Vacant', value: Number((100 - averageOccupancy).toFixed(1)) }
   ];
 
-  const inventoryRows = mockTowers
+  const inventoryRows = towers
     .filter((tower) => selectedRegion === 'All' || tower.region === selectedRegion)
     .map((tower) => ({
       name: tower.name,
@@ -69,6 +71,23 @@ export function ReportsPage({ role }: ReportsPageProps) {
       occupiedUnits: tower.occupiedUnits,
       occupancy: ((tower.occupiedUnits / tower.units) * 100).toFixed(1)
     }));
+
+  if (loading) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-[#64748B]">Loading report data...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <Building2 className="w-12 h-12 text-[#CBD5E1] mx-auto mb-3" />
+        <p className="font-medium text-[#64748B]">{error}</p>
+      </div>
+    );
+  }
 
   const handleExport = (format = exportFormat) => {
     const reportName = REPORT_TYPES[reportType];

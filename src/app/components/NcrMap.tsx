@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Building2, MapPin, Users } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { mockTowers, type Region } from '../data/mockData';
+import { REGIONS, type Region } from '../data/mockData';
+import { useTowers } from '../context/TowersContext';
 
 type MapRegion = {
   id: string;
@@ -15,7 +16,7 @@ type MapRegion = {
   activeFill: string;
 };
 
-const paranaqueRegion = mockTowers[0].region;
+const paranaqueRegion = REGIONS.find((region) => region.includes('aque')) ?? 'Pasay';
 
 const mapRegions: MapRegion[] = [
   {
@@ -109,13 +110,14 @@ const mapRegions: MapRegion[] = [
 ];
 
 export function NcrMap() {
+  const { towers, loading, error } = useTowers();
   const [selectedAreaId, setSelectedAreaId] = useState('Makati');
   const selectedArea = mapRegions.find((area) => area.id === selectedAreaId) ?? mapRegions[0];
   const selectedRegion = selectedArea.region;
 
   const selectedTowers = useMemo(
-    () => mockTowers.filter((tower) => tower.region === selectedRegion),
-    [selectedRegion]
+    () => towers.filter((tower) => tower.region === selectedRegion),
+    [selectedRegion, towers]
   );
 
   const totalUnits = selectedTowers.reduce((sum, tower) => sum + tower.units, 0);
@@ -125,6 +127,23 @@ export function NcrMap() {
     (sum, tower) => sum + Math.round(tower.occupiedUnits * 3.5),
     0
   );
+
+  if (loading) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-[#64748B]">Loading region data...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <Building2 className="w-12 h-12 text-[#CBD5E1] mx-auto mb-3" />
+        <p className="font-medium text-[#64748B]">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

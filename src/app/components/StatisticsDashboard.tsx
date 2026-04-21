@@ -8,10 +8,12 @@ import { Users, Building2, TrendingUp, Percent, FileText, FileSpreadsheet } from
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { YEARS, REGIONS, getDataByYear, getHistoricalData, type Region } from '../data/mockData';
 import { getTowerStatsForRegion } from '../data/towerStats';
+import { useTowers } from '../context/TowersContext';
 
 const COLORS = ['#2563EB', '#22C55E', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'];
 
 export function StatisticsDashboard() {
+  const { towers, loading, error } = useTowers();
   const [selectedYear, setSelectedYear] = useState<number>(2026);
   const [selectedRegion, setSelectedRegion] = useState<Region | 'All'>('All');
 
@@ -20,7 +22,7 @@ export function StatisticsDashboard() {
 
   if (!currentYearData) return null;
 
-  const towerStats = getTowerStatsForRegion(selectedRegion);
+  const towerStats = getTowerStatsForRegion(selectedRegion, towers);
   const displayedRegions = towerStats.displayedStats;
   const filteredTotalPopulation = towerStats.population;
   const filteredTotalTowers = towerStats.towers;
@@ -54,6 +56,23 @@ export function StatisticsDashboard() {
   const handleExport = (format: 'pdf' | 'excel') => {
     alert(`Exporting report as ${format.toUpperCase()}...\n\nThis would generate a ${format.toUpperCase()} file with:\n- Summary statistics\n- Regional breakdown\n- Charts and graphs\n- Year: ${selectedYear}\n- Region filter: ${selectedRegion}`);
   };
+
+  if (loading) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-[#64748B]">Loading dashboard data...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <Building2 className="w-12 h-12 text-[#CBD5E1] mx-auto mb-3" />
+        <p className="font-medium text-[#64748B]">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">

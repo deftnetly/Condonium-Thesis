@@ -1,0 +1,111 @@
+import { supabase } from '../lib/supabase';
+import { REGIONS, type Region, type Tower } from './mockData';
+
+type TowerRow = {
+  id: string;
+  name: string;
+  region: string;
+  address: string;
+  floors: number;
+  units: number;
+  occupied_units: number;
+  year_built: number;
+};
+
+export async function getTowers(): Promise<Tower[]> {
+  const { data, error } = await supabase
+    .from('towers')
+    .select('id, name, region, address, floors, units, occupied_units, year_built')
+    .order('name');
+
+  if (error) {
+    console.error('Failed to load towers:', error);
+    throw error;
+  }
+
+  return (data ?? []).map(mapTowerRow);
+}
+
+export async function addTower(tower: Omit<Tower, 'id'>): Promise<Tower> {
+  const { data, error } = await supabase
+    .from('towers')
+    .insert({
+      name: tower.name,
+      region: toDatabaseRegion(tower.region),
+      address: tower.address,
+      floors: tower.floors,
+      units: tower.units,
+      occupied_units: tower.occupiedUnits,
+      year_built: tower.yearBuilt
+    })
+    .select('id, name, region, address, floors, units, occupied_units, year_built')
+    .single();
+
+  if (error) {
+    console.error('Failed to add tower:', error);
+    throw error;
+  }
+
+  return mapTowerRow(data);
+}
+
+export async function updateTower(tower: Tower): Promise<Tower> {
+  const { data, error } = await supabase
+    .from('towers')
+    .update({
+      name: tower.name,
+      region: toDatabaseRegion(tower.region),
+      address: tower.address,
+      floors: tower.floors,
+      units: tower.units,
+      occupied_units: tower.occupiedUnits,
+      year_built: tower.yearBuilt
+    })
+    .eq('id', tower.id)
+    .select('id, name, region, address, floors, units, occupied_units, year_built')
+    .single();
+
+  if (error) {
+    console.error('Failed to update tower:', error);
+    throw error;
+  }
+
+  return mapTowerRow(data);
+}
+
+export async function deleteTower(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('towers')
+    .delete()
+    .eq('id', id);
+
+  if (error) {
+    console.error('Failed to delete tower:', error);
+    throw error;
+  }
+}
+
+function mapTowerRow(row: TowerRow): Tower {
+  return {
+    id: row.id,
+    name: row.name,
+    region: normalizeRegion(row.region),
+    address: row.address,
+    floors: row.floors,
+    units: row.units,
+    occupiedUnits: row.occupied_units,
+    yearBuilt: row.year_built
+  };
+}
+
+function normalizeRegion(region: string): Region {
+  if (region.toLowerCase() === 'paranaque') {
+    return REGIONS.find((item) => item.includes('aque')) ?? 'Pasay';
+  }
+
+  return region as Region;
+}
+
+function toDatabaseRegion(region: Region) {
+  return region.includes('aque') ? 'Paranaque' : region;
+}

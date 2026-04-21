@@ -4,12 +4,14 @@ import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Search, Building2, TrendingUp, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
-import { mockTowers, REGIONS, YEARS, type Tower } from '../data/mockData';
+import { YEARS } from '../data/mockData';
+import { useTowers } from '../context/TowersContext';
 
 type SortField = 'name' | 'region' | 'occupancy' | 'yearBuilt';
 type SortDirection = 'asc' | 'desc';
 
 export function TowerData() {
+  const { towers, loading, error } = useTowers();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegion, setSelectedRegion] = useState<string>('All');
   const [selectedYear, setSelectedYear] = useState<string>('All');
@@ -17,15 +19,15 @@ export function TowerData() {
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
   // Calculate estimated population (average 3.5 people per occupied unit)
-  const towersWithPopulation = mockTowers.map(tower => ({
+  const towersWithPopulation = useMemo(() => towers.map(tower => ({
     ...tower,
     estimatedPopulation: Math.round(tower.occupiedUnits * 3.5),
     occupancyRate: ((tower.occupiedUnits / tower.units) * 100).toFixed(1)
-  }));
+  })), [towers]);
 
   // Filter and sort towers
   const filteredTowers = useMemo(() => {
-    let result = towersWithPopulation;
+    let result = [...towersWithPopulation];
 
     // Filter by search query
     if (searchQuery) {
@@ -99,6 +101,23 @@ export function TowerData() {
       ? <ArrowUp className="w-4 h-4 ml-1 text-[#2563EB]" />
       : <ArrowDown className="w-4 h-4 ml-1 text-[#2563EB]" />;
   };
+
+  if (loading) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-[#64748B]">Loading tower data...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <Building2 className="w-12 h-12 text-[#CBD5E1] mx-auto mb-3" />
+        <p className="font-medium text-[#64748B]">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

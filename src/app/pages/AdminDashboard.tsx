@@ -11,12 +11,27 @@ import { Label } from '../components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
-import { Plus, Edit, Trash2, Key, Search } from 'lucide-react';
-import { mockTowers, mockUsers, REGIONS, type Tower, type User, type Region } from '../data/mockData';
+import { Plus, Edit, Trash2, Key, Search, Building2 } from 'lucide-react';
+import { TowersProvider, useTowers } from '../context/TowersContext';
+import { mockUsers, REGIONS, type Tower, type User, type Region } from '../data/mockData';
 
 export function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [towers, setTowers] = useState<Tower[]>(mockTowers);
+  return (
+    <TowersProvider>
+      <AdminDashboardContent activeTab={activeTab} setActiveTab={setActiveTab} />
+    </TowersProvider>
+  );
+}
+
+function AdminDashboardContent({
+  activeTab,
+  setActiveTab
+}: {
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
+}) {
+  const { towers, loading: towersLoading, error: towersError, addTower, updateTower, deleteTower } = useTowers();
   const [users, setUsers] = useState<User[]>(mockUsers);
   const [towerSearch, setTowerSearch] = useState('');
   const [userSearch, setUserSearch] = useState('');
@@ -35,9 +50,9 @@ export function AdminDashboard() {
     yearBuilt: ''
   });
 
-  const handleAddTower = () => {
-    const newTower: Tower = {
-      id: Date.now().toString(),
+  const handleAddTower = async () => {
+    try {
+      await addTower({
       name: towerForm.name,
       region: towerForm.region,
       address: towerForm.address,
@@ -45,36 +60,42 @@ export function AdminDashboard() {
       units: Number(towerForm.units),
       occupiedUnits: Number(towerForm.occupiedUnits),
       yearBuilt: Number(towerForm.yearBuilt)
-    };
-    setTowers([...towers, newTower]);
-    setIsAddTowerOpen(false);
-    resetTowerForm();
+      });
+      setIsAddTowerOpen(false);
+      resetTowerForm();
+    } catch {
+      alert('Unable to add tower. Make sure your admin account has permission in Supabase.');
+    }
   };
 
-  const handleUpdateTower = () => {
+  const handleUpdateTower = async () => {
     if (!editingTower) return;
-    
-    setTowers(towers.map(t => 
-      t.id === editingTower.id 
-        ? {
-            ...editingTower,
-            name: towerForm.name,
-            region: towerForm.region,
-            address: towerForm.address,
-            floors: Number(towerForm.floors),
-            units: Number(towerForm.units),
-            occupiedUnits: Number(towerForm.occupiedUnits),
-            yearBuilt: Number(towerForm.yearBuilt)
-          }
-        : t
-    ));
-    setEditingTower(null);
-    resetTowerForm();
+
+    try {
+      await updateTower({
+        ...editingTower,
+        name: towerForm.name,
+        region: towerForm.region,
+        address: towerForm.address,
+        floors: Number(towerForm.floors),
+        units: Number(towerForm.units),
+        occupiedUnits: Number(towerForm.occupiedUnits),
+        yearBuilt: Number(towerForm.yearBuilt)
+      });
+      setEditingTower(null);
+      resetTowerForm();
+    } catch {
+      alert('Unable to update tower. Make sure your admin account has permission in Supabase.');
+    }
   };
 
-  const handleDeleteTower = (id: string) => {
+  const handleDeleteTower = async (id: string) => {
     if (confirm('Are you sure you want to delete this tower?')) {
-      setTowers(towers.filter(t => t.id !== id));
+      try {
+        await deleteTower(id);
+      } catch {
+        alert('Unable to delete tower. Make sure your admin account has permission in Supabase.');
+      }
     }
   };
 
@@ -237,6 +258,16 @@ export function AdminDashboard() {
               </div>
             </CardHeader>
             <CardContent>
+              {towersLoading ? (
+                <div className="text-center py-12">
+                  <p className="text-gray-600">Loading towers from Supabase...</p>
+                </div>
+              ) : towersError ? (
+                <div className="text-center py-12">
+                  <Building2 className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                  <p className="font-medium text-gray-600">{towersError}</p>
+                </div>
+              ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -359,6 +390,7 @@ export function AdminDashboard() {
                   ))}
                 </TableBody>
               </Table>
+              )}
             </CardContent>
           </Card>
         </div>
