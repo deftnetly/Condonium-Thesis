@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { supabase, supabaseConfigError } from '../lib/supabase';
 import { REGIONS, type Region, type Tower } from './mockData';
 
 type TowerRow = {
@@ -13,7 +13,8 @@ type TowerRow = {
 };
 
 export async function getTowers(): Promise<Tower[]> {
-  const { data, error } = await supabase
+  const client = getSupabaseClient();
+  const { data, error } = await client
     .from('towers')
     .select('id, name, region, address, floors, units, occupied_units, year_built')
     .order('name');
@@ -27,7 +28,8 @@ export async function getTowers(): Promise<Tower[]> {
 }
 
 export async function addTower(tower: Omit<Tower, 'id'>): Promise<Tower> {
-  const { data, error } = await supabase
+  const client = getSupabaseClient();
+  const { data, error } = await client
     .from('towers')
     .insert({
       name: tower.name,
@@ -50,7 +52,8 @@ export async function addTower(tower: Omit<Tower, 'id'>): Promise<Tower> {
 }
 
 export async function updateTower(tower: Tower): Promise<Tower> {
-  const { data, error } = await supabase
+  const client = getSupabaseClient();
+  const { data, error } = await client
     .from('towers')
     .update({
       name: tower.name,
@@ -74,7 +77,8 @@ export async function updateTower(tower: Tower): Promise<Tower> {
 }
 
 export async function deleteTower(id: string): Promise<void> {
-  const { error } = await supabase
+  const client = getSupabaseClient();
+  const { error } = await client
     .from('towers')
     .delete()
     .eq('id', id);
@@ -83,6 +87,14 @@ export async function deleteTower(id: string): Promise<void> {
     console.error('Failed to delete tower:', error);
     throw error;
   }
+}
+
+function getSupabaseClient() {
+  if (!supabase) {
+    throw new Error(supabaseConfigError ?? 'Supabase is not configured.');
+  }
+
+  return supabase;
 }
 
 function mapTowerRow(row: TowerRow): Tower {

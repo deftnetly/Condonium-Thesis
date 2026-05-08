@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { supabase, supabaseConfigError } from '../lib/supabase';
 
 export interface User {
   id: string;
@@ -15,6 +15,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   isAuthenticated: boolean;
   loading: boolean;
+  configError: string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -40,6 +41,11 @@ function withTimeout<T>(promise: Promise<T>, label: string, timeoutMs = 10000): 
 }
 
 async function getProfile(userId: string, email: string): Promise<User | null> {
+  if (!supabase) {
+    console.error(supabaseConfigError);
+    return null;
+  }
+
   const { data, error } = await withTimeout(
     supabase
       .from('profiles')
@@ -71,6 +77,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     async function loadSession() {
+      if (!supabase) {
+        setLoading(false);
+        return;
+      }
+
       const { data } = await supabase.auth.getSession();
       const sessionUser = data.session?.user;
 
@@ -84,9 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     loadSession();
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const authListener = supabase?.auth.onAuthStateChange(async (_event, session) => {
       const sessionUser = session?.user;
 
       if (!sessionUser?.email) {
@@ -96,11 +105,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => {
-      subscription.unsubscribe();
+      authListener?.data.subscription.unsubscribe();
     };
   }, []);
 
   const login = async (email: string, password: string): Promise<boolean> => {
+    if (!supabase) {
+      console.error(supabaseConfigError);
+      return false;
+    }
+
     try {
       const { data, error } = await withTimeout(
         supabase.auth.signInWithPassword({
@@ -131,12 +145,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
-    await supabase.auth.signOut();
+    await supabase?.auth.signOut();
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isAuthenticated: !!user, loading }}>
+    <AuthContext.Provider
+      value={{ user, login, logout, isAuthenticated: !!user, loading, configError: supabaseConfigError }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -13,7 +13,7 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, configError } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -105,10 +105,16 @@ export function LoginPage() {
                   </div>
                 )}
 
+                {configError && (
+                  <div className="text-sm text-[#B45309] bg-amber-50 border border-amber-200 rounded-md p-3">
+                    {configError}
+                  </div>
+                )}
+
                 <Button
                   type="submit"
                   className="w-full bg-[#2563EB] hover:bg-[#1E40AF] transition-all duration-200"
-                  disabled={loading}
+                  disabled={loading || !!configError}
                 >
                   {loading ? 'Signing in...' : 'Sign In'}
                 </Button>
