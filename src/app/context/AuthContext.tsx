@@ -11,7 +11,13 @@ export interface User {
 
 interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signup: (
+    name: string,
+    email: string,
+    password: string
+  ) => Promise<{ success: boolean; error?: string; needsEmailConfirmation?: boolean }>;
+  sendPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
   loading: boolean;
@@ -109,10 +115,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
     if (!supabase) {
       console.error(supabaseConfigError);
-      return false;
+      return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
     }
 
     try {
@@ -126,21 +132,138 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (error || !data.user?.email) {
         console.error('Login failed:', error);
-        return false;
+        return { success: false, error: error?.message ?? 'Invalid email or password.' };
       }
 
       const profile = await getProfile(data.user.id, data.user.email);
 
       if (!profile) {
         await supabase.auth.signOut();
-        return false;
+        return {
+          success: false,
+          error: 'Login worked, but no matching profile was found. Check the profiles table for this user.',
+        };
       }
 
       setUser(profile);
-      return true;
+      return { success: true };
     } catch (error) {
       console.error('Login failed:', error);
-      return false;
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unable to sign in. Please try again.',
+      };
+    }
+  };
+
+  const sendPasswordReset = async (email: string): Promise<{ success: boolean; error?: string }> => {
+    if (!supabase) {
+      console.error(supabaseConfigError);
+      return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
+    }
+
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail) {
+      return { success: false, error: 'Enter your email address first.' };
+    }
+
+    try {
+      const redirectTo = `${window.location.origin}/reset-password`;
+      const { error } = await withTimeout(
+        supabase.auth.resetPasswordForEmail(trimmedEmail, { redirectTo }),
+        'Password reset request'
+      );
+
+      if (error) {
+        console.error('Password reset failed:', error);
+        return { success: false, error: error.message };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('Password reset failed:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unable to send password reset email.',
+      };
+    }
+  };
+
+  const signup = async (
+    name: string,
+    email: string,
+    password: string
+  ): Promise<{ success: boolean; error?: string; needsEmailConfirmation?: boolean }> => {
+    if (!supabase) {
+      console.error(supabaseConfigError);
+      return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
+    }
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName) {
+      return { success: false, error: 'Enter the customer name.' };
+    }
+
+    try {
+      const { data, error } = await withTimeout(
+        supabase.auth.signUp({
+          email: trimmedEmail,
+          password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/login`,
+            data: {
+              name: trimmedName,
+              role: 'customer',
+            },
+          },
+        }),
+        'Sign up request'
+      );
+
+      if (error || !data.user?.email) {
+        console.error('Signup failed:', error);
+        return { success: false, error: error?.message ?? 'Unable to create customer account.' };
+      }
+
+      const profilePayload = {
+        id: data.user.id,
+        name: trimmedName,
+        role: 'customer' as const,
+      };
+
+      if (data.session) {
+        const { error: profileError } = await withTimeout(
+          supabase.from('profiles').upsert(profilePayload, { onConflict: 'id' }),
+          'Profile creation request'
+        );
+
+        if (profileError) {
+          console.error('Profile creation failed:', profileError);
+          return {
+            success: false,
+            error: `Account created, but the profile was not saved: ${profileError.message}`,
+          };
+        }
+
+        const profile = await getProfile(data.user.id, data.user.email);
+
+        if (profile) {
+          setUser(profile);
+        }
+
+        return { success: true };
+      }
+
+      return { success: true, needsEmailConfirmation: true };
+    } catch (error) {
+      console.error('Signup failed:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unable to create customer account.',
+      };
     }
   };
 
@@ -151,7 +274,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, login, logout, isAuthenticated: !!user, loading, configError: supabaseConfigError }}
+      value={{ user, login, signup, sendPasswordReset, logout, isAuthenticated: !!user, loading, configError: supabaseConfigError }}
     >
       {children}
     </AuthContext.Provider>

@@ -15,6 +15,23 @@ type ReportsPageProps = {
 
 type ReportType = 'summary' | 'regional' | 'occupancy' | 'growth' | 'inventory';
 type ExportFormat = 'pdf' | 'excel' | 'csv';
+type ExportCell = string | number;
+
+type ExportTable = {
+  title: string;
+  headers: string[];
+  rows: ExportCell[][];
+};
+
+type ExportReport = {
+  title: string;
+  reportName: string;
+  filenameStem: string;
+  generatedAt: string;
+  metadata: Array<[string, string | number]>;
+  summary: Array<[string, string | number]>;
+  tables: ExportTable[];
+};
 
 const REPORT_TYPES: Record<ReportType, string> = {
   summary: 'Population Summary',
@@ -69,7 +86,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
       region: displayRegion(tower.region),
       units: tower.units,
       occupiedUnits: tower.occupiedUnits,
-      occupancy: ((tower.occupiedUnits / tower.units) * 100).toFixed(1)
+      occupancy: tower.occupiedUnits === null ? 'Not reported' : ((tower.occupiedUnits / tower.units) * 100).toFixed(1)
     }));
 
   if (loading) {
@@ -92,71 +109,35 @@ export function ReportsPage({ role }: ReportsPageProps) {
   const handleExport = (format = exportFormat) => {
     const reportName = REPORT_TYPES[reportType];
     const regionName = displayRegion(selectedRegion);
+    const generatedAt = new Date().toLocaleString();
+    const report = buildExportReport({
+      reportName,
+      regionName,
+      selectedYear,
+      role,
+      reportType,
+      generatedAt,
+      totalPopulation,
+      totalTowers,
+      averageOccupancy,
+      topRegion: topRegion ? displayRegion(topRegion.region) : 'None',
+      displayedRegions,
+      inventoryRows,
+      growthData
+    });
 
     if (format === 'pdf') {
-      const lines = [
-        'NCR Condominium Population Monitoring System',
-        `${reportName} Report`,
-        '',
-        `Generated: ${new Date().toLocaleString()}`,
-        `Year: ${selectedYear}`,
-        `Region: ${regionName}`,
-        `Access: ${role === 'admin' ? 'Full admin report' : 'Customer summary report'}`,
-        '',
-        'Summary',
-        `Estimated Population: ${totalPopulation.toLocaleString()}`,
-        `Tracked Towers: ${totalTowers.toLocaleString()}`,
-        `Average Occupancy: ${averageOccupancy.toFixed(1)}%`,
-        `Top Region: ${topRegion ? displayRegion(topRegion.region) : 'None'}`,
-        ''
-      ];
-
-      if (reportType === 'inventory' || reportType === 'occupancy') {
-        lines.push('Tower Preview');
-        lines.push('Tower | Region | Units | Occupied | Occupancy');
-        inventoryRows.forEach((tower) => {
-          lines.push(`${tower.name} | ${tower.region} | ${tower.units.toLocaleString()} | ${tower.occupiedUnits.toLocaleString()} | ${tower.occupancy}%`);
-        });
-      } else if (reportType === 'growth') {
-        lines.push('Growth Trend Preview');
-        lines.push('Year | Population');
-        growthData.forEach((item) => {
-          lines.push(`${item.year} | ${item.population.toLocaleString()}`);
-        });
-        lines.push('');
-        lines.push('Regional Preview');
-        lines.push('Region | Population | Towers | Occupancy | Population / Tower');
-        displayedRegions.forEach((region) => {
-          lines.push(`${displayRegion(region.region)} | ${region.population.toLocaleString()} | ${region.towers} | ${region.occupancyRate.toFixed(1)}% | ${getPopulationPerTower(region.population, region.towers).toLocaleString()}`);
-        });
-      } else {
-        lines.push('Regional Preview');
-        lines.push('Region | Population | Towers | Occupancy | Population / Tower');
-        displayedRegions.forEach((region) => {
-          lines.push(`${displayRegion(region.region)} | ${region.population.toLocaleString()} | ${region.towers} | ${region.occupancyRate.toFixed(1)}% | ${getPopulationPerTower(region.population, region.towers).toLocaleString()}`);
-        });
-      }
-
-      downloadPdf(lines, `${slugify(reportName)}-${selectedYear}-${slugify(regionName)}.pdf`);
+      downloadPdf(report);
       return;
     }
 
-    if (format === 'excel' || format === 'csv') {
-      const rows = buildSpreadsheetRows({
-        reportName,
-        regionName,
-        selectedYear,
-        role,
-        reportType,
-        totalPopulation,
-        totalTowers,
-        averageOccupancy,
-        topRegion: topRegion ? displayRegion(topRegion.region) : 'None',
-        displayedRegions,
-        inventoryRows,
-        growthData
-      });
-      downloadCsv(rows, `${slugify(reportName)}-${selectedYear}-${slugify(regionName)}.${format === 'excel' ? 'xls' : 'csv'}`);
+    if (format === 'excel') {
+      downloadExcel(report);
+      return;
+    }
+
+    if (format === 'csv') {
+      downloadCsv(buildCsvRows(report), `${report.filenameStem}.csv`);
     }
   };
 
@@ -304,8 +285,8 @@ export function ReportsPage({ role }: ReportsPageProps) {
                     <TableCell className="font-medium">{tower.name}</TableCell>
                     <TableCell>{tower.region}</TableCell>
                     <TableCell className="text-right">{tower.units.toLocaleString()}</TableCell>
-                    <TableCell className="text-right">{tower.occupiedUnits.toLocaleString()}</TableCell>
-                    <TableCell className="text-right">{tower.occupancy}%</TableCell>
+                    <TableCell className="text-right">{tower.occupiedUnits?.toLocaleString() ?? 'Not reported'}</TableCell>
+                    <TableCell className="text-right">{tower.occupancy === 'Not reported' ? tower.occupancy : `${tower.occupancy}%`}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -426,24 +407,13 @@ function ReportStat({
   );
 }
 
-function downloadPdf(lines: string[], filename: string) {
-  const blob = createPdfBlob(lines);
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
-function buildSpreadsheetRows({
+function buildExportReport({
   reportName,
   regionName,
   selectedYear,
   role,
   reportType,
+  generatedAt,
   totalPopulation,
   totalTowers,
   averageOccupancy,
@@ -457,77 +427,146 @@ function buildSpreadsheetRows({
   selectedYear: number;
   role: 'admin' | 'customer';
   reportType: ReportType;
+  generatedAt: string;
   totalPopulation: number;
   totalTowers: number;
   averageOccupancy: number;
   topRegion: string;
   displayedRegions: Array<{ region: Region; population: number; towers: number; occupancyRate: number }>;
-  inventoryRows: Array<{ name: string; region: string; units: number; occupiedUnits: number; occupancy: string }>;
+  inventoryRows: Array<{ name: string; region: string; units: number; occupiedUnits: number | null; occupancy: string }>;
   growthData: Array<{ year: string; population: number }>;
-}) {
-  const rows: Array<Array<string | number>> = [
-    ['NCR Condominium Population Monitoring System'],
-    [`${reportName} Report`],
-    [],
-    ['Generated', new Date().toLocaleString()],
-    ['Year', selectedYear],
-    ['Region', regionName],
-    ['Access', role === 'admin' ? 'Full admin report' : 'Customer summary report'],
-    [],
-    ['Summary'],
-    ['Estimated Population', totalPopulation],
-    ['Tracked Towers', totalTowers],
-    ['Average Occupancy', `${averageOccupancy.toFixed(1)}%`],
-    ['Top Region', topRegion],
-    []
-  ];
-
-  if (reportType === 'inventory' || reportType === 'occupancy') {
-    rows.push(['Tower Preview']);
-    rows.push(['Tower', 'Region', 'Units', 'Occupied Units', 'Occupancy']);
-    inventoryRows.forEach((tower) => {
-      rows.push([tower.name, tower.region, tower.units, tower.occupiedUnits, `${tower.occupancy}%`]);
-    });
-    return rows;
-  }
-
-  if (reportType === 'growth') {
-    rows.push(['Growth Trend Preview']);
-    rows.push(['Year', 'Population']);
-    growthData.forEach((item) => {
-      rows.push([item.year, item.population]);
-    });
-    rows.push([]);
-  }
-
-  rows.push(['Regional Preview']);
-  rows.push(['Region', 'Population', 'Towers', 'Occupancy', 'Population / Tower']);
-  displayedRegions.forEach((region) => {
-    rows.push([
+}): ExportReport {
+  const regionalTable: ExportTable = {
+    title: 'Regional Breakdown',
+    headers: ['Region', 'Population', 'Towers', 'Occupancy', 'Population / Tower'],
+    rows: displayedRegions.map((region) => [
       displayRegion(region.region),
       region.population,
       region.towers,
       `${region.occupancyRate.toFixed(1)}%`,
       getPopulationPerTower(region.population, region.towers)
-    ]);
+    ])
+  };
+
+  const tables: ExportTable[] = [];
+
+  if (reportType === 'inventory' || reportType === 'occupancy') {
+    tables.push({
+      title: reportType === 'inventory' ? 'Condo Inventory' : 'Tower Occupancy',
+      headers: ['Tower', 'Region', 'Units', 'Occupied Units', 'Occupancy'],
+      rows: inventoryRows.map((tower) => [
+        tower.name,
+        tower.region,
+        tower.units,
+        tower.occupiedUnits ?? 'Not reported',
+        tower.occupancy === 'Not reported' ? tower.occupancy : `${tower.occupancy}%`
+      ])
+    });
+  }
+
+  if (reportType === 'growth') {
+    tables.push({
+      title: 'Growth Trend',
+      headers: ['Year', 'Population'],
+      rows: growthData.map((item) => [item.year, item.population])
+    });
+  }
+
+  if (reportType !== 'inventory' && reportType !== 'occupancy') {
+    tables.push(regionalTable);
+  }
+
+  return {
+    title: 'NCR Condominium Population Monitoring System',
+    reportName,
+    filenameStem: `${slugify(reportName)}-${selectedYear}-${slugify(regionName)}`,
+    generatedAt,
+    metadata: [
+      ['Generated', generatedAt],
+      ['Year', selectedYear],
+      ['Region', regionName],
+      ['Access', role === 'admin' ? 'Full admin report' : 'Customer summary report']
+    ],
+    summary: [
+      ['Estimated Population', totalPopulation.toLocaleString()],
+      ['Tracked Towers', totalTowers.toLocaleString()],
+      ['Average Occupancy', `${averageOccupancy.toFixed(1)}%`],
+      ['Top Region', topRegion]
+    ],
+    tables
+  };
+}
+
+function downloadPdf(report: ExportReport) {
+  const blob = createPdfBlob(report);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${report.filenameStem}.pdf`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function buildCsvRows(report: ExportReport) {
+  const rows: ExportCell[][] = [
+    [report.title],
+    [`${report.reportName} Report`],
+    [],
+    ...report.metadata,
+    [],
+    ['Summary'],
+    ...report.summary,
+    []
+  ];
+
+  report.tables.forEach((table, index) => {
+    if (index > 0) rows.push([]);
+    rows.push([table.title]);
+    rows.push(table.headers);
+    rows.push(...table.rows);
   });
 
   return rows;
 }
 
-function downloadCsv(rows: Array<Array<string | number>>, filename: string) {
+function downloadCsv(rows: ExportCell[][], filename: string) {
   const csv = rows
     .map((row) => row.map((value) => escapeCsvValue(String(value ?? ''))).join(','))
     .join('\n');
-  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  downloadBlob(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' }), filename);
+}
+
+function downloadExcel(report: ExportReport) {
+  const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { font-family: Arial, sans-serif; color: #0F172A; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    h2 { font-size: 16px; margin: 0 0 16px; color: #2563EB; }
+    table { border-collapse: collapse; margin: 0 0 18px; width: 100%; }
+    th { background: #2563EB; color: #FFFFFF; font-weight: 700; }
+    th, td { border: 1px solid #CBD5E1; padding: 8px; mso-number-format: "\\@"; }
+    .meta td:first-child, .summary td:first-child { background: #F8FAFC; font-weight: 700; width: 220px; }
+    .section { background: #E2E8F0; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>${escapeHtml(report.title)}</h1>
+  <h2>${escapeHtml(report.reportName)} Report</h2>
+  ${renderHtmlTable('Report Details', ['Field', 'Value'], report.metadata, 'meta')}
+  ${renderHtmlTable('Summary', ['Metric', 'Value'], report.summary, 'summary')}
+  ${report.tables.map((table) => renderHtmlTable(table.title, table.headers, table.rows)).join('')}
+</body>
+</html>`;
+
+  downloadBlob(
+    new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' }),
+    `${report.filenameStem}.xls`
+  );
 }
 
 function escapeCsvValue(value: string) {
@@ -542,45 +581,113 @@ function getPopulationPerTower(population: number, towers: number) {
   return towers > 0 ? Math.round(population / towers) : 0;
 }
 
-function createPdfBlob(lines: string[]) {
-  const pageWidth = 612;
-  const pageHeight = 792;
-  const marginX = 50;
-  const startY = 750;
-  const lineHeight = 14;
-  const maxChars = 88;
-  const wrappedLines = lines.flatMap((line) => wrapText(line, maxChars));
-  const linesPerPage = Math.floor((startY - 50) / lineHeight);
+function createPdfBlob(report: ExportReport) {
+  const pageWidth = 792;
+  const pageHeight = 612;
+  const margin = 42;
+  const contentWidth = pageWidth - margin * 2;
   const pages: string[][] = [];
+  let commands: string[] = [];
+  let y = pageHeight - margin;
 
-  for (let index = 0; index < wrappedLines.length; index += linesPerPage) {
-    pages.push(wrappedLines.slice(index, index + linesPerPage));
-  }
+  const addPage = () => {
+    if (commands.length > 0) {
+      pages.push(commands);
+    }
+    commands = [];
+    y = pageHeight - margin;
+    drawText(report.title, margin, y, 9, false, '#64748B');
+    drawText(`${report.reportName} Report`, margin, y - 22, 18, true, '#0F172A');
+    drawText(`Generated ${report.generatedAt}`, pageWidth - margin - 190, y, 9, false, '#64748B');
+    y -= 54;
+  };
 
-  if (pages.length === 0) {
-    pages.push(['No report data available.']);
+  const ensureSpace = (height: number) => {
+    if (y - height < margin) {
+      addPage();
+    }
+  };
+
+  const drawText = (text: string, x: number, baseline: number, size = 10, bold = false, color = '#0F172A') => {
+    commands.push(`${hexToRgb(color).join(' ')} rg`);
+    commands.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x} ${baseline} Td (${escapePdfText(text)}) Tj ET`);
+  };
+
+  const drawRect = (x: number, top: number, width: number, height: number, color: string) => {
+    commands.push(`${hexToRgb(color).join(' ')} rg`);
+    commands.push(`${x} ${top - height} ${width} ${height} re f`);
+  };
+
+  const drawTable = (table: ExportTable) => {
+    const widths = getPdfColumnWidths(table.headers, contentWidth);
+    const rowHeight = 22;
+    ensureSpace(44 + rowHeight * Math.min(table.rows.length + 1, 4));
+    drawText(table.title, margin, y, 12, true);
+    y -= 18;
+    drawRect(margin, y + 6, contentWidth, rowHeight, '#2563EB');
+    drawPdfRow(table.headers, widths, y, true);
+    y -= rowHeight;
+
+    table.rows.forEach((row, rowIndex) => {
+      ensureSpace(rowHeight + 12);
+      if (rowIndex % 2 === 0) {
+        drawRect(margin, y + 6, contentWidth, rowHeight, '#F8FAFC');
+      }
+      drawPdfRow(row, widths, y);
+      y -= rowHeight;
+    });
+    y -= 12;
+  };
+
+  const drawPdfRow = (row: ExportCell[], widths: number[], baseline: number, isHeader = false) => {
+    let x = margin;
+    row.forEach((cell, index) => {
+      const value = formatExportCell(cell);
+      const width = widths[index] ?? 110;
+      drawText(truncateText(value, Math.max(8, Math.floor(width / 5.4))), x + 8, baseline - 8, 9, isHeader, isHeader ? '#FFFFFF' : '#0F172A');
+      x += width;
+    });
+  };
+
+  addPage();
+
+  drawTable({
+    title: 'Report Details',
+    headers: ['Field', 'Value'],
+    rows: report.metadata
+  });
+
+  drawTable({
+    title: 'Summary',
+    headers: ['Metric', 'Value'],
+    rows: report.summary
+  });
+
+  report.tables.forEach(drawTable);
+
+  if (commands.length > 0) {
+    pages.push(commands);
   }
 
   const objects: string[] = [];
   objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
   objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
+  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>';
 
   const pageObjectNumbers: number[] = [];
-  pages.forEach((pageLines, pageIndex) => {
-    const contentObjectNumber = 4 + pageIndex * 2;
-    const pageObjectNumber = 5 + pageIndex * 2;
+  pages.forEach((pageCommands, pageIndex) => {
+    const contentObjectNumber = 5 + pageIndex * 2;
+    const pageObjectNumber = 6 + pageIndex * 2;
     pageObjectNumbers.push(pageObjectNumber);
 
-    const content = [
-      'BT',
-      '/F1 10 Tf',
-      `${marginX} ${startY} Td`,
-      ...pageLines.map((line, index) => `${index === 0 ? '' : `0 -${lineHeight} Td `}(${escapePdfText(line)}) Tj`),
-      'ET'
-    ].join('\n');
+    const footer = [
+      '0.39 0.45 0.55 rg',
+      `BT /F1 8 Tf ${margin} 24 Td (Page ${pageIndex + 1} of ${pages.length}) Tj ET`
+    ];
+    const content = [...pageCommands, ...footer].join('\n');
 
     objects[contentObjectNumber] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
-    objects[pageObjectNumber] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentObjectNumber} 0 R >>`;
+    objects[pageObjectNumber] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentObjectNumber} 0 R >>`;
   });
 
   objects[2] = `<< /Type /Pages /Kids [${pageObjectNumbers.map((number) => `${number} 0 R`).join(' ')}] /Count ${pages.length} >>`;
@@ -609,28 +716,6 @@ function createPdfBlob(lines: string[]) {
   return new Blob([pdf], { type: 'application/pdf' });
 }
 
-function wrapText(text: string, maxChars: number) {
-  const cleanText = text || ' ';
-  if (cleanText.length <= maxChars) return [cleanText];
-
-  const words = cleanText.split(' ');
-  const lines: string[] = [];
-  let currentLine = '';
-
-  words.forEach((word) => {
-    const nextLine = currentLine ? `${currentLine} ${word}` : word;
-    if (nextLine.length > maxChars) {
-      if (currentLine) lines.push(currentLine);
-      currentLine = word;
-    } else {
-      currentLine = nextLine;
-    }
-  });
-
-  if (currentLine) lines.push(currentLine);
-  return lines;
-}
-
 function escapePdfText(text: string) {
   return text
     .normalize('NFKD')
@@ -638,6 +723,59 @@ function escapePdfText(text: string) {
     .replace(/\\/g, '\\\\')
     .replace(/\(/g, '\\(')
     .replace(/\)/g, '\\)');
+}
+
+function getPdfColumnWidths(headers: string[], contentWidth: number) {
+  if (headers.length === 2) return [180, contentWidth - 180];
+  if (headers.length === 5 && headers[0] === 'Tower') return [270, 130, 90, 120, 100];
+  if (headers.length === 5) return [180, 140, 90, 120, 170];
+
+  return headers.map(() => contentWidth / headers.length);
+}
+
+function renderHtmlTable(title: string, headers: string[], rows: ExportCell[][], className = '') {
+  return `<table class="${className}">
+    <tr><td class="section" colspan="${headers.length}">${escapeHtml(title)}</td></tr>
+    <tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')}</tr>
+    ${rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(formatExportCell(cell))}</td>`).join('')}</tr>`).join('')}
+  </table>`;
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+function formatExportCell(value: ExportCell) {
+  return typeof value === 'number' ? value.toLocaleString() : value;
+}
+
+function truncateText(value: string, maxLength: number) {
+  return value.length > maxLength ? `${value.slice(0, Math.max(0, maxLength - 3))}...` : value;
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function hexToRgb(hex: string) {
+  const normalized = hex.replace('#', '');
+  const red = parseInt(normalized.slice(0, 2), 16) / 255;
+  const green = parseInt(normalized.slice(2, 4), 16) / 255;
+  const blue = parseInt(normalized.slice(4, 6), 16) / 255;
+
+  return [red.toFixed(2), green.toFixed(2), blue.toFixed(2)];
 }
 
 function slugify(text: string) {

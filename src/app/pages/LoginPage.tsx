@@ -12,24 +12,43 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login, configError } = useAuth();
+  const [resetLoading, setResetLoading] = useState(false);
+  const { login, sendPasswordReset, configError } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setNotice('');
     setLoading(true);
 
-    const success = await login(email, password);
+    const result = await login(email.trim(), password);
 
-    if (success) {
+    if (result.success) {
       navigate('/dashboard');
     } else {
-      setError('Invalid email or password');
+      setError(result.error ?? 'Invalid email or password');
     }
 
     setLoading(false);
+  };
+
+  const handlePasswordReset = async () => {
+    setError('');
+    setNotice('');
+    setResetLoading(true);
+
+    const result = await sendPasswordReset(email);
+
+    if (result.success) {
+      setNotice('Password reset email sent. Check your inbox for the reset link.');
+    } else {
+      setError(result.error ?? 'Unable to send password reset email.');
+    }
+
+    setResetLoading(false);
   };
 
   return (
@@ -45,7 +64,7 @@ export function LoginPage() {
             <div className="mb-8">
               <Building2 className="w-20 h-20 mx-auto mb-6" />
             </div>
-            <h1 className="text-4xl font-bold mb-4">Condominium Monitoring System</h1>
+            <h1 className="text-4xl font-bold mb-4"> Condominium </h1>
             <p className="text-xl text-blue-100"></p>
 
             
@@ -105,6 +124,12 @@ export function LoginPage() {
                   </div>
                 )}
 
+                {notice && (
+                  <div className="text-sm text-[#15803D] bg-green-50 border border-green-200 rounded-md p-3">
+                    {notice}
+                  </div>
+                )}
+
                 {configError && (
                   <div className="text-sm text-[#B45309] bg-amber-50 border border-amber-200 rounded-md p-3">
                     {configError}
@@ -123,25 +148,22 @@ export function LoginPage() {
                   <button
                     type="button"
                     className="text-sm text-[#2563EB] hover:text-[#1E40AF] hover:underline transition-colors"
-                    onClick={() => alert('Please contact your administrator to reset your password.')}
+                    onClick={handlePasswordReset}
+                    disabled={resetLoading || !!configError}
                   >
-                    Forgot Password?
+                    {resetLoading ? 'Sending reset email...' : 'Forgot Password?'}
                   </button>
                 </div>
 
-                <div className="mt-6 p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-sm space-y-2">
-                  <p className="font-medium text-[#0F172A]">Demo Credentials:</p>
-                  <div className="space-y-1 text-[#64748B]">
-                    <p>
-                      <strong className="text-[#0F172A]">Admin:</strong> admin@ncr.gov.ph
-                    </p>
-                    <p>
-                      <strong className="text-[#0F172A]">Customer:</strong> customer@email.com
-                    </p>
-                    <p>
-                      <strong className="text-[#0F172A]">Password:</strong> password123
-                    </p>
-                  </div>
+                <div className="text-center text-sm text-[#64748B]">
+                  No customer account yet?{' '}
+                  <button
+                    type="button"
+                    className="text-[#2563EB] hover:text-[#1E40AF] hover:underline transition-colors"
+                    onClick={() => navigate('/signup')}
+                  >
+                    Create one
+                  </button>
                 </div>
               </form>
             </CardContent>

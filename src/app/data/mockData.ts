@@ -167,22 +167,9 @@ export interface Tower {
   address: string;
   floors: number;
   units: number;
-  occupiedUnits: number;
+  occupiedUnits: number | null;
   yearBuilt: number;
 }
-
-export const mockTowers: Tower[] = [
-  { id: '1', name: 'Azure Urban Resort Residences', region: 'Parañaque', address: 'Macapagal Blvd', floors: 40, units: 458, occupiedUnits: 367, yearBuilt: 2015 },
-  { id: '2', name: 'Bellagio Towers', region: 'Taguig', address: 'BGC, 5th Avenue', floors: 45, units: 524, occupiedUnits: 438, yearBuilt: 2008 },
-  { id: '3', name: 'Century City Towers', region: 'Makati', address: 'Century City, Kalayaan Ave', floors: 38, units: 445, occupiedUnits: 381, yearBuilt: 2017 },
-  { id: '4', name: 'Discovery Primea', region: 'Makati', address: 'Ayala Avenue', floors: 68, units: 683, occupiedUnits: 587, yearBuilt: 2012 },
-  { id: '5', name: 'Eight Forbestown Road', region: 'Taguig', address: 'BGC, Forbestown Road', floors: 28, units: 312, occupiedUnits: 256, yearBuilt: 2019 },
-  { id: '6', name: 'Fairways Tower', region: 'Pasig', address: 'Villamor, Pasig', floors: 35, units: 398, occupiedUnits: 318, yearBuilt: 2014 },
-  { id: '7', name: 'Grand Hyatt Residences', region: 'Taguig', address: 'BGC, 8th Avenue', floors: 66, units: 742, occupiedUnits: 623, yearBuilt: 2017 },
-  { id: '8', name: 'High Street South Tower', region: 'Taguig', address: 'BGC, 9th Avenue', floors: 54, units: 612, occupiedUnits: 514, yearBuilt: 2016 },
-  { id: '9', name: 'Icon Residences', region: 'Taguig', address: 'BGC, 26th Street', floors: 42, units: 478, occupiedUnits: 401, yearBuilt: 2018 },
-  { id: '10', name: 'Jazz Residences', region: 'Makati', address: 'Nicanor Garcia St', floors: 47, units: 534, occupiedUnits: 445, yearBuilt: 2015 },
-];
 
 export interface User {
   id: string;
@@ -191,10 +178,3 @@ export interface User {
   role: 'admin' | 'customer';
   createdAt: string;
 }
-
-export const mockUsers: User[] = [
-  { id: '1', email: 'admin@ncr.gov.ph', name: 'Admin User', role: 'admin', createdAt: '2023-01-15' },
-  { id: '2', email: 'customer@email.com', name: 'John Dela Cruz', role: 'customer', createdAt: '2023-03-20' },
-  { id: '3', email: 'maria.santos@email.com', name: 'Maria Santos', role: 'customer', createdAt: '2023-05-10' },
-  { id: '4', email: 'pedro.reyes@email.com', name: 'Pedro Reyes', role: 'customer', createdAt: '2023-07-22' },
-];

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { NcrMap } from '../components/NcrMap';
 import { ReportsPage } from '../components/ReportsPage';
@@ -13,7 +13,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
 import { Plus, Edit, Trash2, Key, Search, Building2 } from 'lucide-react';
 import { TowersProvider, useTowers } from '../context/TowersContext';
-import { mockUsers, REGIONS, type Tower, type User, type Region } from '../data/mockData';
+import { REGIONS, type Tower, type User, type Region } from '../data/mockData';
+import { getUsers } from '../data/userService';
 
 export function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -32,12 +33,21 @@ function AdminDashboardContent({
   setActiveTab: (tab: string) => void;
 }) {
   const { towers, loading: towersLoading, error: towersError, addTower, updateTower, deleteTower } = useTowers();
-  const [users, setUsers] = useState<User[]>(mockUsers);
+  const [users, setUsers] = useState<User[]>([]);
+  const [usersLoading, setUsersLoading] = useState(true);
+  const [usersError, setUsersError] = useState<string | null>(null);
   const [towerSearch, setTowerSearch] = useState('');
   const [userSearch, setUserSearch] = useState('');
   const [isAddTowerOpen, setIsAddTowerOpen] = useState(false);
   const [editingTower, setEditingTower] = useState<Tower | null>(null);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    getUsers()
+      .then(setUsers)
+      .catch((error) => setUsersError(error instanceof Error ? error.message : 'Unable to load users from Supabase.'))
+      .finally(() => setUsersLoading(false));
+  }, []);
 
   // Tower form state
   const [towerForm, setTowerForm] = useState({
@@ -47,10 +57,16 @@ function AdminDashboardContent({
     floors: '',
     units: '',
     occupiedUnits: '',
+    occupancyUnknown: false,
     yearBuilt: ''
   });
 
   const handleAddTower = async () => {
+    if (!towerForm.occupancyUnknown && towerForm.occupiedUnits === '') {
+      alert('Enter occupied units or select “Occupancy information is not available”.');
+      return;
+    }
+
     try {
       await addTower({
       name: towerForm.name,
@@ -58,18 +74,23 @@ function AdminDashboardContent({
       address: towerForm.address,
       floors: Number(towerForm.floors),
       units: Number(towerForm.units),
-      occupiedUnits: Number(towerForm.occupiedUnits),
+      occupiedUnits: towerForm.occupancyUnknown ? null : Number(towerForm.occupiedUnits),
       yearBuilt: Number(towerForm.yearBuilt)
       });
       setIsAddTowerOpen(false);
       resetTowerForm();
-    } catch {
-      alert('Unable to add tower. Make sure your admin account has permission in Supabase.');
+    } catch (error) {
+      alert(getTowerSaveError(error, 'add'));
     }
   };
 
   const handleUpdateTower = async () => {
     if (!editingTower) return;
+
+    if (!towerForm.occupancyUnknown && towerForm.occupiedUnits === '') {
+      alert('Enter occupied units or select “Occupancy information is not available”.');
+      return;
+    }
 
     try {
       await updateTower({
@@ -79,13 +100,13 @@ function AdminDashboardContent({
         address: towerForm.address,
         floors: Number(towerForm.floors),
         units: Number(towerForm.units),
-        occupiedUnits: Number(towerForm.occupiedUnits),
+        occupiedUnits: towerForm.occupancyUnknown ? null : Number(towerForm.occupiedUnits),
         yearBuilt: Number(towerForm.yearBuilt)
       });
       setEditingTower(null);
       resetTowerForm();
-    } catch {
-      alert('Unable to update tower. Make sure your admin account has permission in Supabase.');
+    } catch (error) {
+      alert(getTowerSaveError(error, 'update'));
     }
   };
 
@@ -107,7 +128,8 @@ function AdminDashboardContent({
       address: tower.address,
       floors: tower.floors.toString(),
       units: tower.units.toString(),
-      occupiedUnits: tower.occupiedUnits.toString(),
+      occupiedUnits: tower.occupiedUnits?.toString() ?? '',
+      occupancyUnknown: tower.occupiedUnits === null,
       yearBuilt: tower.yearBuilt.toString()
     });
   };
@@ -120,6 +142,7 @@ function AdminDashboardContent({
       floors: '',
       units: '',
       occupiedUnits: '',
+      occupancyUnknown: false,
       yearBuilt: ''
     });
   };
@@ -223,7 +246,21 @@ function AdminDashboardContent({
                       type="number"
                       value={towerForm.occupiedUnits}
                       onChange={(e) => setTowerForm({...towerForm, occupiedUnits: e.target.value})}
+                      disabled={towerForm.occupancyUnknown}
                     />
+                    <Label htmlFor="occupancy-unknown" className="flex items-center gap-2 text-sm font-normal">
+                      <input
+                        id="occupancy-unknown"
+                        type="checkbox"
+                        checked={towerForm.occupancyUnknown}
+                        onChange={(e) => setTowerForm({
+                          ...towerForm,
+                          occupancyUnknown: e.target.checked,
+                          occupiedUnits: e.target.checked ? '' : towerForm.occupiedUnits
+                        })}
+                      />
+                      Occupancy information is not available
+                    </Label>
                   </div>
                   <div className="space-y-2">
                     <Label>Year Built</Label>
@@ -287,10 +324,10 @@ function AdminDashboardContent({
                       <TableCell>{tower.region}</TableCell>
                       <TableCell>{tower.address}</TableCell>
                       <TableCell>{tower.floors}</TableCell>
-                      <TableCell>{tower.occupiedUnits} / {tower.units}</TableCell>
+                      <TableCell>{tower.units.toLocaleString()}</TableCell>
                       <TableCell>
                         <span className="text-sm text-gray-600">
-                          {((tower.occupiedUnits / tower.units) * 100).toFixed(1)}%
+                          {tower.occupiedUnits === null ? 'Not reported' : `${((tower.occupiedUnits / tower.units) * 100).toFixed(1)}%`}
                         </span>
                       </TableCell>
                       <TableCell>
@@ -357,10 +394,24 @@ function AdminDashboardContent({
                                 <div className="space-y-2">
                                   <Label>Occupied Units</Label>
                                   <Input 
-                                    type="number"
-                                    value={towerForm.occupiedUnits}
-                                    onChange={(e) => setTowerForm({...towerForm, occupiedUnits: e.target.value})}
+                                  type="number"
+                                  value={towerForm.occupiedUnits}
+                                  onChange={(e) => setTowerForm({...towerForm, occupiedUnits: e.target.value})}
+                                  disabled={towerForm.occupancyUnknown}
+                                />
+                                <Label htmlFor="edit-occupancy-unknown" className="flex items-center gap-2 text-sm font-normal">
+                                  <input
+                                    id="edit-occupancy-unknown"
+                                    type="checkbox"
+                                    checked={towerForm.occupancyUnknown}
+                                    onChange={(e) => setTowerForm({
+                                      ...towerForm,
+                                      occupancyUnknown: e.target.checked,
+                                      occupiedUnits: e.target.checked ? '' : towerForm.occupiedUnits
+                                    })}
                                   />
+                                  Occupancy information is not available
+                                </Label>
                                 </div>
                                 <div className="space-y-2">
                                   <Label>Year Built</Label>
@@ -419,6 +470,16 @@ function AdminDashboardContent({
               </div>
             </CardHeader>
             <CardContent>
+              {usersLoading ? (
+                <div className="text-center py-12">
+                  <p className="text-gray-600">Loading users from Supabase...</p>
+                </div>
+              ) : usersError ? (
+                <div className="text-center py-12">
+                  <Building2 className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                  <p className="font-medium text-gray-600">Unable to load users: {usersError}</p>
+                </div>
+              ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -467,10 +528,21 @@ function AdminDashboardContent({
                   ))}
                 </TableBody>
               </Table>
+              )}
             </CardContent>
           </Card>
         </div>
       )}
     </DashboardLayout>
   );
+}
+
+function getTowerSaveError(error: unknown, action: 'add' | 'update') {
+  const message = error instanceof Error ? error.message : 'Unknown Supabase error.';
+
+  if (message.includes('occupied_units') && message.includes('null')) {
+    return 'Supabase still requires occupied units. Run supabase/make_occupied_units_optional.sql in the Supabase SQL Editor, then try again.';
+  }
+
+  return `Unable to ${action} tower: ${message}`;
 }

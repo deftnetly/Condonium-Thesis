@@ -1,7 +1,18 @@
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router';
-import { Building2, LogOut, User, LayoutDashboard, Map, FileText, Users, Building, Database } from 'lucide-react';
+import { AlertTriangle, Building2, LogOut, User, LayoutDashboard, Map, FileText, Users, Building, Database } from 'lucide-react';
 import { Button } from './ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger
+} from './ui/alert-dialog';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -15,8 +26,8 @@ export function DashboardLayout({ children, activeTab, onTabChange, showTabs }: 
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/login');
   };
 
@@ -48,8 +59,8 @@ export function DashboardLayout({ children, activeTab, onTabChange, showTabs }: 
               <Building2 className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="font-semibold text-white">NCR Monitor</h1>
-              <p className="text-xs text-[#94A3B8]">Population System</p>
+              <h1 className="font-semibold text-white">Condominium</h1>
+              <p className="text-xs text-[#94A3B8]">NCR Based</p>
             </div>
           </div>
         </div>
@@ -90,15 +101,38 @@ export function DashboardLayout({ children, activeTab, onTabChange, showTabs }: 
             </div>
           </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleLogout}
-            className="w-full gap-2 border-[#1E293B] hover:bg-[#1E293B] text-[#94A3B8] hover:text-white"
-          >
-            <LogOut className="w-4 h-4" />
-            Logout
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full gap-2 border-[#1E293B] hover:bg-[#1E293B] text-[#94A3B8] hover:text-white"
+              >
+                <LogOut className="w-4 h-4" />
+                Logout
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600 sm:mx-0">
+                  <AlertTriangle className="h-6 w-6" />
+                </div>
+                <AlertDialogTitle>Log out?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to log out of your account?
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>No</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleLogout}
+                  className="bg-red-600 text-white hover:bg-red-700"
+                >
+                  Yes, log out
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </aside>
 
@@ -112,7 +146,7 @@ export function DashboardLayout({ children, activeTab, onTabChange, showTabs }: 
         <footer className="border-t border-[#E2E8F0] bg-white mt-12">
           <div className="px-8 py-6">
             <p className="text-sm text-[#64748B] text-center italic">
-              All statistics are based on historical condominium tower data and estimated population calculations. No predictive forecasting is used.
+              - ^^ - 
             </p>
           </div>
         </footer>

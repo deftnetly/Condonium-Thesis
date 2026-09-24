@@ -1,4 +1,4 @@
-import { mockTowers, REGIONS, type Region, type Tower } from './mockData';
+import { REGIONS, type Region, type Tower } from './mockData';
 
 export type TowerRegionStats = {
   region: Region;
@@ -6,27 +6,31 @@ export type TowerRegionStats = {
   occupancyRate: number;
   towers: number;
   units: number;
+  unitsWithOccupancy: number;
   occupiedUnits: number;
 };
 
-export function getTowerRegionStats(towers: Tower[] = mockTowers): TowerRegionStats[] {
+export function getTowerRegionStats(towers: Tower[] = []): TowerRegionStats[] {
   return REGIONS.map((region) => {
     const regionTowers = towers.filter((tower) => tower.region === region);
+    const towersWithOccupancy = regionTowers.filter((tower) => tower.occupiedUnits !== null);
     const units = regionTowers.reduce((sum, tower) => sum + tower.units, 0);
-    const occupiedUnits = regionTowers.reduce((sum, tower) => sum + tower.occupiedUnits, 0);
+    const unitsWithOccupancy = towersWithOccupancy.reduce((sum, tower) => sum + tower.units, 0);
+    const occupiedUnits = towersWithOccupancy.reduce((sum, tower) => sum + (tower.occupiedUnits ?? 0), 0);
 
     return {
       region,
       population: Math.round(occupiedUnits * 3.5),
-      occupancyRate: units > 0 ? (occupiedUnits / units) * 100 : 0,
+      occupancyRate: unitsWithOccupancy > 0 ? (occupiedUnits / unitsWithOccupancy) * 100 : 0,
       towers: regionTowers.length,
       units,
+      unitsWithOccupancy,
       occupiedUnits
     };
   });
 }
 
-export function getTowerStatsForRegion(region: Region | 'All', towers: Tower[] = mockTowers) {
+export function getTowerStatsForRegion(region: Region | 'All', towers: Tower[] = []) {
   const stats = getTowerRegionStats(towers);
   const displayedStats = region === 'All'
     ? stats
@@ -35,6 +39,7 @@ export function getTowerStatsForRegion(region: Region | 'All', towers: Tower[] =
   const population = displayedStats.reduce((sum, item) => sum + item.population, 0);
   const towersCount = displayedStats.reduce((sum, item) => sum + item.towers, 0);
   const units = displayedStats.reduce((sum, item) => sum + item.units, 0);
+  const unitsWithOccupancy = displayedStats.reduce((sum, item) => sum + item.unitsWithOccupancy, 0);
   const occupiedUnits = displayedStats.reduce((sum, item) => sum + item.occupiedUnits, 0);
 
   return {
@@ -43,6 +48,6 @@ export function getTowerStatsForRegion(region: Region | 'All', towers: Tower[] =
     towers: towersCount,
     units,
     occupiedUnits,
-    occupancyRate: units > 0 ? (occupiedUnits / units) * 100 : 0
+    occupancyRate: unitsWithOccupancy > 0 ? (occupiedUnits / unitsWithOccupancy) * 100 : 0
   };
 }

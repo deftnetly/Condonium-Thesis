@@ -120,11 +120,12 @@ export function NcrMap() {
     [selectedRegion, towers]
   );
 
-  const totalUnits = selectedTowers.reduce((sum, tower) => sum + tower.units, 0);
-  const occupiedUnits = selectedTowers.reduce((sum, tower) => sum + tower.occupiedUnits, 0);
+  const towersWithOccupancy = selectedTowers.filter((tower) => tower.occupiedUnits !== null);
+  const totalUnits = towersWithOccupancy.reduce((sum, tower) => sum + tower.units, 0);
+  const occupiedUnits = towersWithOccupancy.reduce((sum, tower) => sum + (tower.occupiedUnits ?? 0), 0);
   const availableUnits = totalUnits - occupiedUnits;
   const estimatedResidents = selectedTowers.reduce(
-    (sum, tower) => sum + Math.round(tower.occupiedUnits * 3.5),
+    (sum, tower) => sum + Math.round((tower.occupiedUnits ?? 0) * 3.5),
     0
   );
 
@@ -217,8 +218,8 @@ export function NcrMap() {
             <CardContent className="px-4 pb-4 pt-0">
               <div className="grid grid-cols-3 gap-2">
                 <StatTile label="Tower Data" value={selectedTowers.length} icon={Building2} />
-                <StatTile label="Occupied Units" value={occupiedUnits.toLocaleString()} icon={MapPin} />
-                <StatTile label="Est. Residents" value={estimatedResidents.toLocaleString()} icon={Users} />
+                <StatTile label="Occupied Units" value={towersWithOccupancy.length ? occupiedUnits.toLocaleString() : 'Not reported'} icon={MapPin} />
+                <StatTile label="Est. Residents" value={towersWithOccupancy.length ? estimatedResidents.toLocaleString() : 'Not reported'} icon={Users} />
               </div>
             </CardContent>
           </Card>
@@ -231,7 +232,7 @@ export function NcrMap() {
               {selectedTowers.length > 0 ? (
                 <div className="max-h-[280px] space-y-2 overflow-y-auto pr-1">
                   {selectedTowers.map((tower) => {
-                    const occupancyRate = ((tower.occupiedUnits / tower.units) * 100).toFixed(1);
+                    const occupancyRate = tower.occupiedUnits === null ? null : ((tower.occupiedUnits / tower.units) * 100).toFixed(1);
 
                     return (
                       <div
@@ -244,7 +245,7 @@ export function NcrMap() {
                             <p className="text-xs text-[#64748B] mt-0.5">{tower.address}</p>
                           </div>
                           <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-[#2563EB]">
-                            {occupancyRate}%
+                            {occupancyRate === null ? 'Not reported' : `${occupancyRate}%`}
                           </span>
                         </div>
                         <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
@@ -273,7 +274,7 @@ export function NcrMap() {
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className="text-xs text-[#64748B]">Available Units in Listed Condominiums</p>
-                  <p className="text-lg font-bold text-[#0F172A]">{availableUnits.toLocaleString()}</p>
+                  <p className="text-lg font-bold text-[#0F172A]">{towersWithOccupancy.length ? availableUnits.toLocaleString() : 'Not reported'}</p>
                 </div>
                 <div className="h-8 w-8 rounded-lg bg-green-50 flex items-center justify-center">
                   <Building2 className="h-4 w-4 text-[#22C55E]" />

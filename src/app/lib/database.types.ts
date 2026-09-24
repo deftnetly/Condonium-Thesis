@@ -30,7 +30,7 @@ export type Database = {
           address: string;
           floors: number;
           units: number;
-          occupied_units: number;
+          occupied_units: number | null;
           year_built: number;
           created_at: string;
         };
@@ -41,7 +41,7 @@ export type Database = {
           address: string;
           floors: number;
           units: number;
-          occupied_units: number;
+          occupied_units: number | null;
           year_built: number;
           created_at?: string;
         };
@@ -52,7 +52,7 @@ export type Database = {
           address?: string;
           floors?: number;
           units?: number;
-          occupied_units?: number;
+          occupied_units?: number | null;
           year_built?: number;
           created_at?: string;
         };

@@ -21,8 +21,8 @@ export function TowerData() {
   // Calculate estimated population (average 3.5 people per occupied unit)
   const towersWithPopulation = useMemo(() => towers.map(tower => ({
     ...tower,
-    estimatedPopulation: Math.round(tower.occupiedUnits * 3.5),
-    occupancyRate: ((tower.occupiedUnits / tower.units) * 100).toFixed(1)
+    estimatedPopulation: tower.occupiedUnits === null ? null : Math.round(tower.occupiedUnits * 3.5),
+    occupancyRate: tower.occupiedUnits === null ? null : ((tower.occupiedUnits / tower.units) * 100).toFixed(1)
   })), [towers]);
 
   // Filter and sort towers
@@ -61,8 +61,8 @@ export function TowerData() {
           bValue = b.region.toLowerCase();
           break;
         case 'occupancy':
-          aValue = parseFloat(a.occupancyRate);
-          bValue = parseFloat(b.occupancyRate);
+          aValue = a.occupancyRate === null ? -Infinity : parseFloat(a.occupancyRate);
+          bValue = b.occupancyRate === null ? -Infinity : parseFloat(b.occupancyRate);
           break;
         case 'yearBuilt':
           aValue = a.yearBuilt;
@@ -82,9 +82,10 @@ export function TowerData() {
 
   // Calculate summary statistics
   const totalTowers = filteredTowers.length;
-  const averageOccupancy = filteredTowers.length > 0
-    ? (filteredTowers.reduce((sum, t) => sum + parseFloat(t.occupancyRate), 0) / filteredTowers.length).toFixed(1)
-    : '0.0';
+  const towersWithKnownOccupancy = filteredTowers.filter((tower) => tower.occupancyRate !== null);
+  const averageOccupancy = towersWithKnownOccupancy.length > 0
+    ? (towersWithKnownOccupancy.reduce((sum, tower) => sum + parseFloat(tower.occupancyRate ?? '0'), 0) / towersWithKnownOccupancy.length).toFixed(1)
+    : 'Not reported';
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -148,7 +149,7 @@ export function TowerData() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-[#64748B] mb-1">Average Occupancy</p>
-                <p className="text-3xl font-bold text-[#0F172A]">{averageOccupancy}%</p>
+                <p className="text-3xl font-bold text-[#0F172A]">{averageOccupancy === 'Not reported' ? averageOccupancy : `${averageOccupancy}%`}</p>
               </div>
               <div className="w-14 h-14 bg-green-50 rounded-xl flex items-center justify-center">
                 <TrendingUp className="w-7 h-7 text-[#22C55E]" />
@@ -284,17 +285,19 @@ export function TowerData() {
                       <TableCell className="text-center text-[#64748B]">{tower.floors}</TableCell>
                       <TableCell className="text-center text-[#64748B]">{tower.units}</TableCell>
                       <TableCell className="text-center text-[#64748B]">
-                        {tower.estimatedPopulation.toLocaleString()}
+                        {tower.estimatedPopulation?.toLocaleString() ?? 'Not reported'}
                       </TableCell>
                       <TableCell className="text-center">
                         <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
-                          parseFloat(tower.occupancyRate) >= 80
+                          tower.occupancyRate === null
+                            ? 'bg-gray-100 text-gray-700'
+                            : parseFloat(tower.occupancyRate) >= 80
                             ? 'bg-green-100 text-green-700'
                             : parseFloat(tower.occupancyRate) >= 60
                             ? 'bg-yellow-100 text-yellow-700'
                             : 'bg-red-100 text-red-700'
                         }`}>
-                          {tower.occupancyRate}%
+                          {tower.occupancyRate === null ? 'Not reported' : `${tower.occupancyRate}%`}
                         </span>
                       </TableCell>
                       <TableCell className="text-center text-[#64748B]">{tower.yearBuilt}</TableCell>

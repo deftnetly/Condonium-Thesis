@@ -8,7 +8,7 @@ type TowerRow = {
   address: string;
   floors: number;
   units: number;
-  occupied_units: number;
+  occupied_units: number | null;
   year_built: number;
 };
 
