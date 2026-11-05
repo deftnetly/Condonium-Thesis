@@ -16,5 +16,37 @@
 
   Run `npm run dev` to start the development server.
 
+  ## Tower management
+
+  Add Tower includes a searchable catalog of 272 entries from the eight supplied
+  2020–2026 city documents. Select an entry to fill its name, city, unit capacity,
+  and estimated occupancy. Review the estimate year shown in the selector:
+  these are historical/source-year estimates, not verified current occupancy.
+  Selecting an entry fills Data Year from its estimate year. Data Year identifies
+  the year represented by the database record and occupancy estimate. Lifecycle
+  and attribution columns are excluded. Addresses and floors for all 272 entries
+  are matched from `DATA SETS CONDINIUM UNITS NCR.docx` by city, data year, and
+  normalized tower name, with reviewed aliases for abbreviated names. The catalog
+  keeps matched source names in `detailsSourceNames`. Selecting a catalog entry
+  fills address and floors automatically. Unit counts and occupancy estimates
+  remain from the original city documents; missing capacity stays blank.
+  The existing database column `year_built` is retained
+  for compatibility and mapped to `dataYear` in the app. Existing saved year
+  values are preserved; use Edit Tower to correct records previously entered
+  with a construction year.
+
+  Occupancy can be entered as a whole occupied-unit count or a percentage
+  (0–100), or marked Not reported. Percentages are rounded to whole occupied
+  units for storage, so the displayed percentage can differ slightly afterward.
+  The existing towers table stores one occupancy count, not annual history.
+  To allow Not reported, apply `supabase/make_occupied_units_optional.sql` if
+  it has not already been applied.
+
+  Tower deletion uses an in-app confirmation and checks the database returned
+  the deleted row before removing it from the list. Database permissions or
+  linked records can still prevent deletion; the dialog shows those errors.
+
+  Run `node --test tests/towers.test.mjs` (Node 24+) for tower regression tests.
+
   If another device shows a white screen, check that `.env.local` exists on that device. This file is intentionally ignored by git, so it must be copied or recreated after downloading the project.
   

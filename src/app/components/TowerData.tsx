@@ -6,8 +6,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Search, Building2, TrendingUp, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { YEARS } from '../data/mockData';
 import { useTowers } from '../context/TowersContext';
+import { CityBadge } from './CityBadge';
 
-type SortField = 'name' | 'region' | 'occupancy' | 'yearBuilt';
+type SortField = 'name' | 'region' | 'occupancy' | 'dataYear';
 type SortDirection = 'asc' | 'desc';
 
 export function TowerData() {
@@ -43,7 +44,7 @@ export function TowerData() {
 
     // Filter by year
     if (selectedYear !== 'All') {
-      result = result.filter(tower => tower.yearBuilt.toString() === selectedYear);
+      result = result.filter(tower => tower.dataYear.toString() === selectedYear);
     }
 
     // Sort
@@ -64,9 +65,9 @@ export function TowerData() {
           aValue = a.occupancyRate === null ? -Infinity : parseFloat(a.occupancyRate);
           bValue = b.occupancyRate === null ? -Infinity : parseFloat(b.occupancyRate);
           break;
-        case 'yearBuilt':
-          aValue = a.yearBuilt;
-          bValue = b.yearBuilt;
+        case 'dataYear':
+          aValue = a.dataYear;
+          bValue = b.dataYear;
           break;
         default:
           return 0;
@@ -264,11 +265,11 @@ export function TowerData() {
                     </TableHead>
                     <TableHead
                       className="text-center cursor-pointer select-none hover:bg-[#F8FAFC] transition-colors"
-                      onClick={() => handleSort('yearBuilt')}
+                      onClick={() => handleSort('dataYear')}
                     >
                       <div className="flex items-center justify-center">
-                        Year
-                        <SortIcon field="yearBuilt" />
+                        Data Year
+                        <SortIcon field="dataYear" />
                       </div>
                     </TableHead>
                   </TableRow>
@@ -280,7 +281,7 @@ export function TowerData() {
                       className="hover:bg-[#F8FAFC] transition-colors border-[#E2E8F0]"
                     >
                       <TableCell className="font-medium text-[#0F172A]">{tower.name}</TableCell>
-                      <TableCell className="text-[#64748B]">{tower.region}</TableCell>
+                      <TableCell><CityBadge city={tower.region} /></TableCell>
                       <TableCell className="text-[#64748B]">{tower.address}</TableCell>
                       <TableCell className="text-center text-[#64748B]">{tower.floors}</TableCell>
                       <TableCell className="text-center text-[#64748B]">{tower.units}</TableCell>
@@ -300,7 +301,7 @@ export function TowerData() {
                           {tower.occupancyRate === null ? 'Not reported' : `${tower.occupancyRate}%`}
                         </span>
                       </TableCell>
-                      <TableCell className="text-center text-[#64748B]">{tower.yearBuilt}</TableCell>
+                      <TableCell className="text-center text-[#64748B]">{tower.dataYear}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

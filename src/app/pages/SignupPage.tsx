@@ -1,6 +1,7 @@
+import { BrandMark } from '../components/BrandMark';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Building2, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
@@ -56,9 +57,7 @@ export function SignupPage() {
     <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] p-8">
       <Card className="w-full max-w-md shadow-xl border-0">
         <CardHeader className="space-y-3 text-center">
-          <div className="mx-auto w-16 h-16 bg-[#2563EB] rounded-2xl flex items-center justify-center mb-2 shadow-lg shadow-blue-500/30">
-            <Building2 className="w-9 h-9 text-white" />
-          </div>
+          <BrandMark className="mx-auto mb-2 h-16 w-16" />
           <CardTitle className="text-2xl text-[#0F172A]">Create Customer Account</CardTitle>
         </CardHeader>
         <CardContent>

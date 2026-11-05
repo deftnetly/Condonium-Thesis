@@ -20,7 +20,7 @@ export function getTowerRegionStats(towers: Tower[] = []): TowerRegionStats[] {
 
     return {
       region,
-      population: Math.round(occupiedUnits * 3.5),
+      population: towersWithOccupancy.reduce((sum, tower) => sum + Math.round((tower.occupiedUnits ?? 0) * 3.5), 0),
       occupancyRate: unitsWithOccupancy > 0 ? (occupiedUnits / unitsWithOccupancy) * 100 : 0,
       towers: regionTowers.length,
       units,
@@ -47,6 +47,7 @@ export function getTowerStatsForRegion(region: Region | 'All', towers: Tower[] =
     population,
     towers: towersCount,
     units,
+    unitsWithOccupancy,
     occupiedUnits,
     occupancyRate: unitsWithOccupancy > 0 ? (occupiedUnits / unitsWithOccupancy) * 100 : 0
   };

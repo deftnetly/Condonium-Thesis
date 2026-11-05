@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Download, FileSpreadsheet, FileText, Printer, TrendingUp, Users, Building2, Percent } from 'lucide-react';
+import { CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Download, FileSpreadsheet, FileText, Printer, TrendingUp, Users, Building2, Percent, SlidersHorizontal } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { REGIONS, YEARS, getHistoricalData, type Region } from '../data/mockData';
-import { getTowerStatsForRegion } from '../data/towerStats';
+import { REGIONS, type Region } from '../data/mockData';
+import { getDashboardStats } from '../data/dashboardStats';
+import { RegionComparisonCard } from './RegionComparisonCard';
+import { CityBadge } from './CityBadge';
 import { useTowers } from '../context/TowersContext';
 
 type ReportsPageProps = {
@@ -41,48 +43,40 @@ const REPORT_TYPES: Record<ReportType, string> = {
   inventory: 'Condo Inventory'
 };
 
-const CHART_COLORS = ['#2563EB', '#9ED5CB', '#A891E3', '#F3CC8D', '#E98AAD', '#9DD2B6', '#F1B37C', '#97D1E4'];
-
-const reportHistory = [
-  { id: 'RPT-2026-004', name: 'Population Summary', date: 'Apr 18, 2026', filters: '2026, All Regions', status: 'Ready' },
-  { id: 'RPT-2026-003', name: 'Tower Occupancy', date: 'Apr 12, 2026', filters: '2026, Makati', status: 'Ready' },
-  { id: 'RPT-2025-011', name: 'Regional Comparison', date: 'Dec 28, 2025', filters: '2025, All Regions', status: 'Archived' }
-];
-
 export function ReportsPage({ role }: ReportsPageProps) {
   const { towers, loading, error } = useTowers();
-  const [selectedYear, setSelectedYear] = useState<number>(2026);
+  const [selectedYear, setSelectedYear] = useState<number | 'All'>('All');
   const [selectedRegion, setSelectedRegion] = useState<Region | 'All'>('All');
   const [reportType, setReportType] = useState<ReportType>('summary');
   const [exportFormat, setExportFormat] = useState<ExportFormat>('pdf');
+  const [reportHistory, setReportHistory] = useState<Array<{ id: string; name: string; date: string; filters: string; status: string }>>([]);
+  const yearLabel = selectedYear === 'All' ? 'All Years' : String(selectedYear);
 
-  const historicalData = getHistoricalData(selectedYear);
-  const towerStats = useMemo(() => getTowerStatsForRegion(selectedRegion, towers), [selectedRegion, towers]);
-  const displayedRegions = towerStats.displayedStats;
+  const towerStats = useMemo(() => getDashboardStats(towers, selectedYear, selectedRegion), [selectedRegion, selectedYear, towers]);
+  const displayedRegions = towerStats.displayedStats.filter(region => region.towers > 0);
   const totalPopulation = towerStats.population;
   const totalTowers = towerStats.towers;
   const averageOccupancy = towerStats.occupancyRate;
-  const topRegion = [...displayedRegions].sort((a, b) => b.population - a.population)[0];
+  const topRegion = displayedRegions.filter(region => region.unitsWithOccupancy > 0).sort((a, b) => b.population - a.population)[0];
 
   const populationByRegion = displayedRegions.map((region) => ({
     name: displayRegion(region.region),
-    population: region.population
+    population: region.unitsWithOccupancy > 0 ? region.population : null
   }));
 
-  const growthData = historicalData.map((data) => ({
-    year: data.year.toString(),
-    population: data.totalPopulation
-  }));
+  const growthData = towerStats.history;
 
   const occupancyData = [
-    { name: 'Occupied', value: Number(averageOccupancy.toFixed(1)) },
-    { name: 'Vacant', value: Number((100 - averageOccupancy).toFixed(1)) }
+    { name: 'Occupied', value: towerStats.occupiedUnits, color: '#3B82F6' },
+    { name: 'Vacant', value: towerStats.vacantUnits, color: '#34D399' },
+    { name: 'Not reported', value: towerStats.unknownUnits, color: '#CBD5E1' }
   ];
 
-  const inventoryRows = towers
-    .filter((tower) => selectedRegion === 'All' || tower.region === selectedRegion)
+  const inventoryRows = towerStats.records
     .map((tower) => ({
       name: tower.name,
+      id: tower.id,
+      dataYear: tower.dataYear,
       region: displayRegion(tower.region),
       units: tower.units,
       occupiedUnits: tower.occupiedUnits,
@@ -109,7 +103,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
   const handleExport = (format = exportFormat) => {
     const reportName = REPORT_TYPES[reportType];
     const regionName = displayRegion(selectedRegion);
-    const generatedAt = new Date().toLocaleString();
+    const generatedAt = new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' });
     const report = buildExportReport({
       reportName,
       regionName,
@@ -125,6 +119,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
       inventoryRows,
       growthData
     });
+    setReportHistory(current => [{ id: crypto.randomUUID(), name: `${reportName} · ${format.toUpperCase()}`, date: generatedAt, filters: `${yearLabel}, ${selectedRegion === 'All' ? 'All Cities' : selectedRegion}`, status: 'Exported' }, ...current]);
 
     if (format === 'pdf') {
       downloadPdf(report);
@@ -142,44 +137,46 @@ export function ReportsPage({ role }: ReportsPageProps) {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-5 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white p-6 text-slate-900 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-[#0F172A]">Reports</h2>
-          <p className="text-sm text-[#64748B] mt-1">
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-600">NCR Condominium Monitor</p><h2 className="text-2xl font-semibold tracking-tight">Reports &amp; insights</h2>
+          <p className="text-sm text-slate-500 mt-2 max-w-lg">
             {role === 'admin'
               ? 'Generate complete NCR condominium reports from current tower data'
               : 'View and export public NCR condominium summaries from current tower data'}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" className="gap-2" onClick={() => handleExport('pdf')}>
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <Button size="sm" variant="outline" className="gap-2 border-blue-200 bg-white text-blue-700 hover:bg-blue-50 hover:text-blue-800" onClick={() => handleExport('pdf')}>
             <FileText className="h-4 w-4" />
             PDF
           </Button>
-          <Button size="sm" variant="outline" className="gap-2" onClick={() => handleExport('excel')}>
+          <Button size="sm" variant="outline" className="gap-2 border-blue-200 bg-white text-blue-700 hover:bg-blue-50 hover:text-blue-800" onClick={() => handleExport('excel')}>
             <FileSpreadsheet className="h-4 w-4" />
             Excel
           </Button>
-          <Button size="sm" variant="outline" className="gap-2" onClick={() => window.print()}>
+          <Button size="sm" variant="outline" className="gap-2 border-blue-200 bg-white text-blue-700 hover:bg-blue-50 hover:text-blue-800" onClick={() => window.print()}>
             <Printer className="h-4 w-4" />
             Print
           </Button>
         </div>
       </div>
 
-      <Card className="border-[#E2E8F0]">
-        <CardContent className="p-4">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-            <FilterSelect label="Year" value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(Number(value))}>
-              {YEARS.map((year) => (
+      <Card className="gap-0 border-slate-200 py-0 shadow-sm print:hidden">
+        <CardHeader className="flex flex-row items-center gap-2 border-b border-slate-100 px-5 py-4"><SlidersHorizontal className="h-4 w-4 text-blue-600" /><CardTitle className="text-sm font-semibold">Customize your report</CardTitle></CardHeader>
+        <CardContent className="p-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <FilterSelect label="Data Year" value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(value === 'All' ? 'All' : Number(value))}>
+              <SelectItem value="All">All Years</SelectItem>
+              {towerStats.years.slice().reverse().map((year) => (
                 <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
               ))}
             </FilterSelect>
 
-            <FilterSelect label="Region" value={selectedRegion} onValueChange={(value) => setSelectedRegion(value as Region | 'All')}>
-              <SelectItem value="All">All Regions</SelectItem>
+            <FilterSelect label="City" value={selectedRegion} onValueChange={(value) => setSelectedRegion(value as Region | 'All')}>
+              <SelectItem value="All">All Cities</SelectItem>
               {REGIONS.map((region) => (
                 <SelectItem key={region} value={region}>{displayRegion(region)}</SelectItem>
               ))}
@@ -200,40 +197,23 @@ export function ReportsPage({ role }: ReportsPageProps) {
         </CardContent>
       </Card>
 
+      <p className="text-xs leading-relaxed text-slate-500">Occupancy reported for {towerStats.knownTowers} of {totalTowers} records. Population uses 3.5 people per occupied unit; unreported occupancy is excluded.{selectedYear === 'All' && ' All Years combines annual records, including towers recorded in multiple years.'}</p>
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <ReportStat title="Estimated Population" value={totalPopulation.toLocaleString()} icon={Users} />
-        <ReportStat title="Tracked Towers" value={totalTowers} icon={Building2} />
-        <ReportStat title="Average Occupancy" value={`${averageOccupancy.toFixed(1)}%`} icon={Percent} />
+        <ReportStat title="Estimated Population" value={totalPopulation?.toLocaleString() ?? 'Not reported'} icon={Users} />
+        <ReportStat title="Tower Records" value={totalTowers} icon={Building2} />
+        <ReportStat title="Occupancy Rate" value={averageOccupancy === null ? 'Not reported' : `${averageOccupancy.toFixed(1)}%`} icon={Percent} />
         <ReportStat title="Top Region" value={topRegion ? displayRegion(topRegion.region) : 'None'} icon={TrendingUp} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader className="px-4 py-3">
-            <CardTitle className="text-base">Population by Region ({selectedYear})</CardTitle>
-          </CardHeader>
-          <CardContent className="px-4 pb-4 pt-0">
-            <ResponsiveContainer width="100%" height={230}>
-              <BarChart data={populationByRegion}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" angle={-35} textAnchor="end" height={75} />
-                <YAxis />
-                <Tooltip formatter={(value: number) => value.toLocaleString()} />
-                <Bar dataKey="population" radius={[4, 4, 0, 0]}>
-                  {populationByRegion.map((entry, index) => (
-                    <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+        <RegionComparisonCard title="Estimated Population by City" description="Based on saved records with reported occupancy." yearLabel={yearLabel} data={populationByRegion.map(row => ({ name: row.name, value: row.population }))} color="blue" unit="people" />
 
         <Card>
-          <CardHeader className="px-4 py-3">
+          <CardHeader className="px-5 py-4">
             <CardTitle className="text-base">{reportType === 'growth' ? 'Population Growth Trend' : 'Occupancy Breakdown'}</CardTitle>
           </CardHeader>
-          <CardContent className="px-4 pb-4 pt-0">
+          <CardContent className="px-5 pb-5 pt-0">
             <ResponsiveContainer width="100%" height={230}>
               {reportType === 'growth' ? (
                 <LineChart data={growthData}>
@@ -245,11 +225,11 @@ export function ReportsPage({ role }: ReportsPageProps) {
                 </LineChart>
               ) : (
                 <PieChart>
-                  <Pie data={occupancyData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={55} outerRadius={85} label>
-                    <Cell fill="#22C55E" />
-                    <Cell fill="#E2E8F0" />
+                  <Pie data={occupancyData.filter(item => item.value > 0)} dataKey="value" nameKey="name" cx="50%" cy="45%" innerRadius={58} outerRadius={85} paddingAngle={3} stroke="none">
+                    {occupancyData.filter(item => item.value > 0).map(item => <Cell key={item.name} fill={item.color} />)}
                   </Pie>
-                  <Tooltip formatter={(value: number) => `${value.toFixed(1)}%`} />
+                  <Tooltip formatter={(value: number) => `${value.toLocaleString()} units`} />
+                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
                 </PieChart>
               )}
             </ResponsiveContainer>
@@ -258,21 +238,22 @@ export function ReportsPage({ role }: ReportsPageProps) {
       </div>
 
       <Card>
-        <CardHeader className="px-4 py-3">
+        <CardHeader className="px-5 py-4">
           <div className="flex items-center justify-between gap-3">
-            <CardTitle className="text-base">Report Preview</CardTitle>
-            <Button size="sm" className="gap-2" onClick={() => handleExport()}>
+            <div><CardTitle className="text-base font-semibold">{REPORT_TYPES[reportType]}</CardTitle><p className="mt-1 text-xs text-slate-500">{yearLabel} · {selectedRegion === 'All' ? 'All Cities' : selectedRegion} · {inventoryRows.length} tower records</p></div>
+            <Button size="sm" className="gap-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 print:hidden" onClick={() => handleExport()}>
               <Download className="h-4 w-4" />
-              Generate
+              Export {exportFormat.toUpperCase()}
             </Button>
           </div>
         </CardHeader>
-        <CardContent className="px-4 pb-4 pt-0">
+        <CardContent className="px-5 pb-5 pt-0">
           {reportType === 'inventory' || reportType === 'occupancy' ? (
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-slate-50/80 text-xs">
                 <TableRow>
                   <TableHead>Tower</TableHead>
+                  <TableHead>Data Year</TableHead>
                   <TableHead>Region</TableHead>
                   <TableHead className="text-right">Units</TableHead>
                   <TableHead className="text-right">Occupied</TableHead>
@@ -280,10 +261,12 @@ export function ReportsPage({ role }: ReportsPageProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {inventoryRows.length === 0 && <TableRow><TableCell colSpan={6} className="py-10 text-center text-slate-400">No tower records match the selected filters.</TableCell></TableRow>}
                 {inventoryRows.map((tower) => (
-                  <TableRow key={tower.name}>
-                    <TableCell className="font-medium">{tower.name}</TableCell>
-                    <TableCell>{tower.region}</TableCell>
+                  <TableRow key={tower.id}>
+                    <TableCell className="font-medium text-slate-800">{tower.name}</TableCell>
+                    <TableCell className="text-slate-500">{tower.dataYear}</TableCell>
+                    <TableCell><CityBadge city={tower.region} /></TableCell>
                     <TableCell className="text-right">{tower.units.toLocaleString()}</TableCell>
                     <TableCell className="text-right">{tower.occupiedUnits?.toLocaleString() ?? 'Not reported'}</TableCell>
                     <TableCell className="text-right">{tower.occupancy === 'Not reported' ? tower.occupancy : `${tower.occupancy}%`}</TableCell>
@@ -293,7 +276,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
             </Table>
           ) : (
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-slate-50/80 text-xs">
                 <TableRow>
                   <TableHead>Region</TableHead>
                   <TableHead className="text-right">Population</TableHead>
@@ -303,13 +286,14 @@ export function ReportsPage({ role }: ReportsPageProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {displayedRegions.length === 0 && <TableRow><TableCell colSpan={5} className="py-10 text-center text-slate-400">No city records match the selected filters.</TableCell></TableRow>}
                 {displayedRegions.map((region) => (
                   <TableRow key={region.region}>
-                    <TableCell className="font-medium">{displayRegion(region.region)}</TableCell>
-                    <TableCell className="text-right">{region.population.toLocaleString()}</TableCell>
+                    <TableCell><CityBadge city={region.region} /></TableCell>
+                    <TableCell className="text-right">{region.unitsWithOccupancy ? region.population.toLocaleString() : 'Not reported'}</TableCell>
                     <TableCell className="text-right">{region.towers}</TableCell>
-                    <TableCell className="text-right">{region.occupancyRate.toFixed(1)}%</TableCell>
-                    <TableCell className="text-right">{getPopulationPerTower(region.population, region.towers).toLocaleString()}</TableCell>
+                    <TableCell className="text-right">{region.unitsWithOccupancy ? `${region.occupancyRate.toFixed(1)}%` : 'Not reported'}</TableCell>
+                    <TableCell className="text-right">{region.unitsWithOccupancy ? getPopulationPerTower(region.population, region.towers).toLocaleString() : 'Not reported'}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -320,14 +304,14 @@ export function ReportsPage({ role }: ReportsPageProps) {
 
       {role === 'admin' && (
         <Card>
-          <CardHeader className="px-4 py-3">
-            <CardTitle className="text-base">Generated Report History</CardTitle>
+          <CardHeader className="px-5 py-4">
+            <CardTitle className="text-base">Exports this session</CardTitle>
           </CardHeader>
-          <CardContent className="px-4 pb-4 pt-0">
+          <CardContent className="px-5 pb-5 pt-0">
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-slate-50/80 text-xs">
                 <TableRow>
-                  <TableHead>Report ID</TableHead>
+
                   <TableHead>Name</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Filters</TableHead>
@@ -335,9 +319,10 @@ export function ReportsPage({ role }: ReportsPageProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {reportHistory.length === 0 && <TableRow><TableCell colSpan={4} className="py-8 text-center text-sm text-slate-400">Your exported reports will appear here during this session.</TableCell></TableRow>}
                 {reportHistory.map((report) => (
                   <TableRow key={report.id}>
-                    <TableCell className="font-medium">{report.id}</TableCell>
+
                     <TableCell>{report.name}</TableCell>
                     <TableCell>{report.date}</TableCell>
                     <TableCell>{report.filters}</TableCell>
@@ -372,7 +357,7 @@ function FilterSelect({
     <div>
       <label className="mb-1.5 block text-xs font-medium text-[#0F172A]">{label}</label>
       <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger className="border-[#E2E8F0]">
+        <SelectTrigger className="h-10 w-full rounded-lg border-slate-200 bg-slate-50/50 text-sm">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>{children}</SelectContent>
@@ -396,9 +381,9 @@ function ReportStat({
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-xs text-[#64748B]">{title}</p>
-            <p className="mt-1 text-xl font-bold text-[#0F172A]">{value}</p>
+            <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-slate-900">{value}</p>
           </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 ring-1 ring-blue-100">
             <Icon className="h-4 w-4 text-[#2563EB]" />
           </div>
         </div>
@@ -424,27 +409,27 @@ function buildExportReport({
 }: {
   reportName: string;
   regionName: string;
-  selectedYear: number;
+  selectedYear: number | 'All';
   role: 'admin' | 'customer';
   reportType: ReportType;
   generatedAt: string;
-  totalPopulation: number;
+  totalPopulation: number | null;
   totalTowers: number;
-  averageOccupancy: number;
+  averageOccupancy: number | null;
   topRegion: string;
-  displayedRegions: Array<{ region: Region; population: number; towers: number; occupancyRate: number }>;
-  inventoryRows: Array<{ name: string; region: string; units: number; occupiedUnits: number | null; occupancy: string }>;
-  growthData: Array<{ year: string; population: number }>;
+  displayedRegions: Array<{ region: Region; population: number; towers: number; occupancyRate: number; unitsWithOccupancy: number }>;
+  inventoryRows: Array<{ name: string; region: string; dataYear: number; units: number; occupiedUnits: number | null; occupancy: string }>;
+  growthData: Array<{ year: string; population: number | null }>;
 }): ExportReport {
   const regionalTable: ExportTable = {
     title: 'Regional Breakdown',
     headers: ['Region', 'Population', 'Towers', 'Occupancy', 'Population / Tower'],
     rows: displayedRegions.map((region) => [
       displayRegion(region.region),
-      region.population,
+      region.unitsWithOccupancy ? region.population : 'Not reported',
       region.towers,
-      `${region.occupancyRate.toFixed(1)}%`,
-      getPopulationPerTower(region.population, region.towers)
+      region.unitsWithOccupancy ? `${region.occupancyRate.toFixed(1)}%` : 'Not reported',
+      region.unitsWithOccupancy ? getPopulationPerTower(region.population, region.towers) : 'Not reported'
     ])
   };
 
@@ -453,10 +438,11 @@ function buildExportReport({
   if (reportType === 'inventory' || reportType === 'occupancy') {
     tables.push({
       title: reportType === 'inventory' ? 'Condo Inventory' : 'Tower Occupancy',
-      headers: ['Tower', 'Region', 'Units', 'Occupied Units', 'Occupancy'],
+      headers: ['Tower', 'Region', 'Data Year', 'Units', 'Occupied Units', 'Occupancy'],
       rows: inventoryRows.map((tower) => [
         tower.name,
         tower.region,
+        tower.dataYear,
         tower.units,
         tower.occupiedUnits ?? 'Not reported',
         tower.occupancy === 'Not reported' ? tower.occupancy : `${tower.occupancy}%`
@@ -468,7 +454,7 @@ function buildExportReport({
     tables.push({
       title: 'Growth Trend',
       headers: ['Year', 'Population'],
-      rows: growthData.map((item) => [item.year, item.population])
+      rows: growthData.map((item) => [item.year, item.population ?? 'Not reported'])
     });
   }
 
@@ -483,14 +469,16 @@ function buildExportReport({
     generatedAt,
     metadata: [
       ['Generated', generatedAt],
-      ['Year', selectedYear],
+      ['Data Year', selectedYear === 'All' ? 'All Years' : selectedYear],
+      ['Method', 'Estimated population uses 3.5 people per occupied unit; unreported occupancy excluded.'],
+      ['Coverage', selectedYear === 'All' ? 'Annual records combined; towers may repeat across years.' : 'Selected Data Year'],
       ['Region', regionName],
       ['Access', role === 'admin' ? 'Full admin report' : 'Customer summary report']
     ],
     summary: [
-      ['Estimated Population', totalPopulation.toLocaleString()],
-      ['Tracked Towers', totalTowers.toLocaleString()],
-      ['Average Occupancy', `${averageOccupancy.toFixed(1)}%`],
+      ['Estimated Population', totalPopulation?.toLocaleString() ?? 'Not reported'],
+      ['Tower Records', totalTowers.toLocaleString()],
+      ['Occupancy Rate', averageOccupancy === null ? 'Not reported' : `${averageOccupancy.toFixed(1)}%`],
       ['Top Region', topRegion]
     ],
     tables
@@ -726,6 +714,7 @@ function escapePdfText(text: string) {
 }
 
 function getPdfColumnWidths(headers: string[], contentWidth: number) {
+  if (headers.length === 6 && headers[0] === 'Tower') return [contentWidth * 0.32, contentWidth * 0.18, contentWidth * 0.12, contentWidth * 0.1, contentWidth * 0.14, contentWidth * 0.14];
   if (headers.length === 2) return [180, contentWidth - 180];
   if (headers.length === 5 && headers[0] === 'Tower') return [270, 130, 90, 120, 100];
   if (headers.length === 5) return [180, 140, 90, 120, 170];

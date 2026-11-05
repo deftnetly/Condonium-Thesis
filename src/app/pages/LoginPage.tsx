@@ -1,7 +1,8 @@
+import { BrandMark } from '../components/BrandMark';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
-import { Eye, EyeOff, Building2 } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Mail, LockKeyhole, MapPin, ChartNoAxesCombined } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -52,52 +53,62 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] p-0">
-      <div className="flex w-full h-screen">
-        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#2563EB] to-[#1E40AF] p-12 flex-col justify-center items-center text-white relative overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-20 left-20 w-64 h-64 bg-white rounded-full blur-3xl"></div>
-            <div className="absolute bottom-20 right-20 w-96 h-96 bg-white rounded-full blur-3xl"></div>
+    <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-2">
+        <section className="relative hidden min-h-screen flex-col justify-between overflow-hidden bg-[#0F172A] p-10 text-white lg:flex xl:p-14">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-40 top-24 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl" />
+          <div className="relative z-10 flex items-center gap-3">
+            <BrandMark className="h-12 w-12" />
+            <div><p className="text-sm font-semibold tracking-wide">NCR Condominium Monitor</p><p className="mt-1 text-xs text-slate-400">Population &amp; occupancy insights</p></div>
           </div>
-
-          <div className="relative z-10 max-w-md text-center">
-            <div className="mb-8">
-              <Building2 className="w-20 h-20 mx-auto mb-6" />
+          <div className="relative z-10 max-w-lg py-16">
+            <span className="inline-flex items-center gap-2 rounded-full border border-blue-400/20 bg-blue-400/10 px-3 py-1.5 text-xs font-medium text-blue-200"><span className="h-1.5 w-1.5 rounded-full bg-teal-300" />Metro Manila, in perspective</span>
+            <h1 className="mt-7 text-4xl font-semibold leading-[1.15] tracking-tight xl:text-5xl">A clearer view of<br /><span className="text-blue-300">urban living.</span></h1>
+            <p className="mt-5 max-w-sm text-base leading-relaxed text-slate-400">Explore condominium records, understand occupancy, and follow population trends across NCR cities.</p>
+            <div className="mt-9 flex flex-wrap gap-x-7 gap-y-3 text-xs text-slate-300">
+              <span className="flex items-center gap-2"><MapPin className="h-4 w-4 text-teal-300" />City-level records</span>
+              <span className="flex items-center gap-2"><ChartNoAxesCombined className="h-4 w-4 text-blue-300" />Insights by data year</span>
             </div>
-            <h1 className="text-4xl font-bold mb-4"> Condominium </h1>
-            <p className="text-xl text-blue-100"></p>
-
-            
           </div>
-        </div>
+          <div className="relative">
+            <div aria-hidden="true" className="pointer-events-none flex h-32 items-end gap-2 overflow-hidden border-b border-slate-600/50">
+              {[40, 68, 50, 95, 120, 80, 56, 105, 75, 125, 64, 90].map((height, index) => <div key={index} className="min-w-6 flex-1 rounded-t-sm border border-b-0 border-slate-600/30 bg-gradient-to-t from-slate-800/30 to-slate-700/30" style={{ height }}><div className="mx-auto mt-4 h-1 w-1 rounded-full bg-blue-300/30" /></div>)}
+            </div>
+            <p className="mt-5 text-[11px] tracking-wide text-slate-500">NCR CONDOMINIUM POPULATION MONITORING SYSTEM</p>
+          </div>
+        </section>
 
-        <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-white">
-          <Card className="w-full max-w-md shadow-xl border-0">
-            <CardHeader className="space-y-3 text-center">
-              <div className="mx-auto w-16 h-16 bg-[#2563EB] rounded-2xl flex items-center justify-center mb-2 shadow-lg shadow-blue-500/30">
-                <Building2 className="w-9 h-9 text-white" />
-              </div>
-              <CardTitle className="text-2xl text-[#0F172A]">Welcome Back</CardTitle>
-              
+        <div className="flex min-h-screen flex-col items-center justify-center px-5 py-10 sm:px-10">
+          <div className="mb-8 flex items-center gap-3 lg:hidden"><BrandMark className="h-10 w-10" /><p className="text-sm font-semibold text-slate-800">NCR Condominium Monitor</p></div>
+          <Card className="w-full max-w-[440px] gap-0 rounded-2xl border border-slate-200 bg-white py-0 shadow-xl shadow-slate-200/50">
+            <CardHeader className="space-y-3 px-7 pb-7 pt-8 sm:px-9 sm:pt-9">
+              <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600"><LockKeyhole className="h-5 w-5" strokeWidth={1.7} /></div>
+              <CardTitle className="text-3xl font-semibold tracking-tight text-slate-900">Welcome back</CardTitle>
+              <CardDescription className="text-sm leading-relaxed text-slate-500">Sign in to explore your condominium data and insights.</CardDescription>
             </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-4">
+            <CardContent className="px-7 pb-8 sm:px-9 sm:pb-9">
+              <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email" className="text-xs font-medium text-slate-700">Email address</Label>
+                  <div className="relative"><Mail className="pointer-events-none absolute left-3.5 top-4 h-4 w-4 text-slate-400" />
                   <Input
                     id="email"
                     type="email"
-                    placeholder="Enter your email"
+                    placeholder="you@example.com"
+                    className="h-12 rounded-lg border-slate-200 bg-white pl-10 text-sm shadow-sm focus-visible:border-blue-500 focus-visible:ring-blue-500/20"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
                     autoComplete="email"
                   />
+                  </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
+                  <div className="flex items-center justify-between gap-2"><Label htmlFor="password" className="text-xs font-medium text-slate-700">Password</Label>
+                    <button type="button" className="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline disabled:opacity-50" onClick={handlePasswordReset} disabled={resetLoading || loading || !!configError}>{resetLoading ? 'Sending…' : 'Forgot password?'}</button>
+                  </div>
                   <div className="relative">
+                    <LockKeyhole className="pointer-events-none absolute left-3.5 top-4 h-4 w-4 text-slate-400" />
                     <Input
                       id="password"
                       type={showPassword ? 'text' : 'password'}
@@ -106,12 +117,14 @@ export function LoginPage() {
                       onChange={(e) => setPassword(e.target.value)}
                       required
                       autoComplete="current-password"
-                      className="pr-10"
+                      className="h-12 rounded-lg border-slate-200 bg-white pl-10 pr-12 text-sm shadow-sm focus-visible:border-blue-500 focus-visible:ring-blue-500/20"
                     />
                     <button
                       type="button"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] transition-colors"
+                      className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-700 focus-visible:outline-blue-500"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -119,13 +132,13 @@ export function LoginPage() {
                 </div>
 
                 {error && (
-                  <div className="text-sm text-[#EF4444] bg-red-50 border border-red-200 rounded-md p-3">
+                  <div role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3">
                     {error}
                   </div>
                 )}
 
                 {notice && (
-                  <div className="text-sm text-[#15803D] bg-green-50 border border-green-200 rounded-md p-3">
+                  <div role="status" className="text-sm text-[#15803D] bg-green-50 border border-green-200 rounded-lg p-3">
                     {notice}
                   </div>
                 )}
@@ -138,38 +151,27 @@ export function LoginPage() {
 
                 <Button
                   type="submit"
-                  className="w-full bg-[#2563EB] hover:bg-[#1E40AF] transition-all duration-200"
+                  className="h-12 w-full gap-2 rounded-lg bg-blue-600 text-sm font-medium text-white shadow-sm shadow-blue-600/20 transition-colors hover:bg-blue-700"
                   disabled={loading || !!configError}
                 >
-                  {loading ? 'Signing in...' : 'Sign In'}
+                  {loading ? 'Signing in…' : <>Sign in<ArrowRight className="h-4 w-4" /></>}
                 </Button>
 
-                <div className="text-center">
+                <div className="border-t border-slate-100 pt-5 text-center text-xs leading-relaxed text-slate-500">
+                  New to the platform?{' '}
                   <button
                     type="button"
-                    className="text-sm text-[#2563EB] hover:text-[#1E40AF] hover:underline transition-colors"
-                    onClick={handlePasswordReset}
-                    disabled={resetLoading || !!configError}
-                  >
-                    {resetLoading ? 'Sending reset email...' : 'Forgot Password?'}
-                  </button>
-                </div>
-
-                <div className="text-center text-sm text-[#64748B]">
-                  No customer account yet?{' '}
-                  <button
-                    type="button"
-                    className="text-[#2563EB] hover:text-[#1E40AF] hover:underline transition-colors"
+                    className="font-semibold text-blue-600 hover:text-blue-800 hover:underline"
                     onClick={() => navigate('/signup')}
                   >
-                    Create one
+                    Create an account
                   </button>
                 </div>
               </form>
             </CardContent>
           </Card>
+          <p className="mt-6 text-center text-xs text-slate-400">NCR Condominium Monitor · Metro Manila</p>
         </div>
-      </div>
     </div>
   );
 }

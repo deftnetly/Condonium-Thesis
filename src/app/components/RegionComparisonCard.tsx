@@ -1,0 +1,43 @@
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+
+type RegionValue = { name: string; value: number | null };
+
+export function RegionComparisonCard({ title, description, yearLabel, data, color, unit }: {
+  title: string;
+  description: string;
+  yearLabel: string;
+  data: RegionValue[];
+  color: 'blue' | 'purple';
+  unit: string;
+}) {
+  const sorted = [...data].sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
+  const maximum = Math.max(1, ...data.map(row => row.value ?? 0));
+  const fill = color === 'blue' ? 'from-blue-600 to-blue-400' : 'from-violet-600 to-violet-400';
+  return <Card className="border-slate-200 shadow-sm overflow-hidden">
+    <CardHeader className="px-5 pt-5 pb-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <CardTitle className="text-base font-semibold text-slate-900">{title}</CardTitle>
+          <p className="text-xs leading-relaxed text-slate-500">{description}</p>
+        </div>
+        <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{yearLabel}</span>
+      </div>
+    </CardHeader>
+    <CardContent className="px-5 pb-5">
+      {sorted.length === 0 ? <div className="rounded-lg bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">No tower records for this selection.</div> :
+        <div className="space-y-4" role="list" aria-label={title}>
+          {sorted.map(row => <div key={row.name} role="listitem" className="space-y-2">
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="text-sm font-medium text-slate-700">{row.name}</span>
+              <span className="text-right text-sm font-semibold tabular-nums text-slate-900">
+                {row.value === null ? <span className="text-xs font-normal text-slate-400">Not reported</span> : <>{row.value.toLocaleString()} <span className="text-xs font-normal text-slate-500">{unit}</span></>}
+              </span>
+            </div>
+            <div className="h-2.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+              <div className={`h-full rounded-full bg-gradient-to-r ${fill} transition-[width] duration-300 motion-reduce:transition-none`} style={{ width: `${((row.value ?? 0) / maximum) * 100}%` }} />
+            </div>
+          </div>)}
+        </div>}
+    </CardContent>
+  </Card>;
+}

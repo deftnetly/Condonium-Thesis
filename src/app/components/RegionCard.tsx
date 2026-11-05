@@ -3,8 +3,8 @@ import { Building2, Users, TrendingUp } from 'lucide-react';
 
 interface RegionCardProps {
   region: string;
-  population: number;
-  occupancyRate: number;
+  population: number | null;
+  occupancyRate: number | null;
   towers: number;
 }
 
@@ -20,7 +20,7 @@ export function RegionCard({ region, population, occupancyRate, towers }: Region
             <Users className="w-3.5 h-3.5" />
             <span>Population</span>
           </div>
-          <span className="font-semibold">{population.toLocaleString()}</span>
+          <span className="font-semibold">{population?.toLocaleString() ?? 'Not reported'}</span>
         </div>
         
         <div className="flex items-center justify-between text-xs">
@@ -28,7 +28,7 @@ export function RegionCard({ region, population, occupancyRate, towers }: Region
             <TrendingUp className="w-3.5 h-3.5" />
             <span>Occupancy</span>
           </div>
-          <span className="font-semibold">{occupancyRate.toFixed(1)}%</span>
+          <span className="font-semibold">{occupancyRate === null ? 'Not reported' : `${occupancyRate.toFixed(1)}%`}</span>
         </div>
         
         <div className="flex items-center justify-between text-xs">
@@ -43,7 +43,7 @@ export function RegionCard({ region, population, occupancyRate, towers }: Region
           <div className="w-full bg-gray-200 rounded-full h-1.5">
             <div 
               className="bg-blue-600 h-1.5 rounded-full transition-all"
-              style={{ width: `${occupancyRate}%` }}
+              style={{ width: `${occupancyRate ?? 0}%` }}
             />
           </div>
         </div>

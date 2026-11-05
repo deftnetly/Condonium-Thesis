@@ -12,6 +12,9 @@ type TowerRow = {
   year_built: number;
 };
 
+// The existing database uses the legacy column name year_built.
+// It stores the record's data year, exposed throughout the app as dataYear.
+
 export async function getTowers(): Promise<Tower[]> {
   const client = getSupabaseClient();
   const { data, error } = await client
@@ -38,7 +41,7 @@ export async function addTower(tower: Omit<Tower, 'id'>): Promise<Tower> {
       floors: tower.floors,
       units: tower.units,
       occupied_units: tower.occupiedUnits,
-      year_built: tower.yearBuilt
+      year_built: tower.dataYear
     })
     .select('id, name, region, address, floors, units, occupied_units, year_built')
     .single();
@@ -62,7 +65,7 @@ export async function updateTower(tower: Tower): Promise<Tower> {
       floors: tower.floors,
       units: tower.units,
       occupied_units: tower.occupiedUnits,
-      year_built: tower.yearBuilt
+      year_built: tower.dataYear
     })
     .eq('id', tower.id)
     .select('id, name, region, address, floors, units, occupied_units, year_built')
@@ -78,14 +81,19 @@ export async function updateTower(tower: Tower): Promise<Tower> {
 
 export async function deleteTower(id: string): Promise<void> {
   const client = getSupabaseClient();
-  const { error } = await client
+  const { data, error } = await client
     .from('towers')
     .delete()
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
 
   if (error) {
     console.error('Failed to delete tower:', error);
     throw error;
+  }
+
+  if (!data?.some((row) => row.id === id)) {
+    throw new Error('No tower was deleted. It may already have been removed, or your account may not have delete permission. Refresh the page and try again.');
   }
 }
 
@@ -106,7 +114,7 @@ function mapTowerRow(row: TowerRow): Tower {
     floors: row.floors,
     units: row.units,
     occupiedUnits: row.occupied_units,
-    yearBuilt: row.year_built
+    dataYear: row.year_built
   };
 }
 

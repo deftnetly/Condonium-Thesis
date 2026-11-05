@@ -168,7 +168,7 @@ export interface Tower {
   floors: number;
   units: number;
   occupiedUnits: number | null;
-  yearBuilt: number;
+  dataYear: number;
 }
 
 export interface User {

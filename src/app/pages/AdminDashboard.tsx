@@ -1,19 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { NcrMap } from '../components/NcrMap';
 import { ReportsPage } from '../components/ReportsPage';
 import { StatisticsDashboard } from '../components/StatisticsDashboard';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
 import { Plus, Edit, Trash2, Key, Search, Building2 } from 'lucide-react';
 import { TowersProvider, useTowers } from '../context/TowersContext';
-import { REGIONS, type Tower, type User, type Region } from '../data/mockData';
+import { REGIONS, type Tower, type User } from '../data/mockData';
+import { TowerForm } from '../components/TowerForm';
+import { CityBadge } from '../components/CityBadge';
+import { towerErrorMessage } from '../data/towerValidation.mjs';
 import { getUsers } from '../data/userService';
 
 export function AdminDashboard() {
@@ -37,10 +37,11 @@ function AdminDashboardContent({
   const [usersLoading, setUsersLoading] = useState(true);
   const [usersError, setUsersError] = useState<string | null>(null);
   const [towerSearch, setTowerSearch] = useState('');
+  const [towerCity, setTowerCity] = useState('all');
+  const [towerYear, setTowerYear] = useState('all');
   const [userSearch, setUserSearch] = useState('');
   const [isAddTowerOpen, setIsAddTowerOpen] = useState(false);
   const [editingTower, setEditingTower] = useState<Tower | null>(null);
-  const [editingUser, setEditingUser] = useState<User | null>(null);
 
   useEffect(() => {
     getUsers()
@@ -49,102 +50,26 @@ function AdminDashboardContent({
       .finally(() => setUsersLoading(false));
   }, []);
 
-  // Tower form state
-  const [towerForm, setTowerForm] = useState({
-    name: '',
-    region: 'Manila' as Region,
-    address: '',
-    floors: '',
-    units: '',
-    occupiedUnits: '',
-    occupancyUnknown: false,
-    yearBuilt: ''
-  });
+  const [savingTower, setSavingTower] = useState(false);
+  const [deletingTower, setDeletingTower] = useState<Tower | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const deletePending = useRef(false);
 
-  const handleAddTower = async () => {
-    if (!towerForm.occupancyUnknown && towerForm.occupiedUnits === '') {
-      alert('Enter occupied units or select “Occupancy information is not available”.');
-      return;
-    }
-
+  const handleDeleteTower = async () => {
+    if (!deletingTower || deletePending.current) return;
+    deletePending.current = true;
+    setDeleting(true);
+    setDeleteError('');
     try {
-      await addTower({
-      name: towerForm.name,
-      region: towerForm.region,
-      address: towerForm.address,
-      floors: Number(towerForm.floors),
-      units: Number(towerForm.units),
-      occupiedUnits: towerForm.occupancyUnknown ? null : Number(towerForm.occupiedUnits),
-      yearBuilt: Number(towerForm.yearBuilt)
-      });
-      setIsAddTowerOpen(false);
-      resetTowerForm();
+      await deleteTower(deletingTower.id);
+      setDeletingTower(null);
     } catch (error) {
-      alert(getTowerSaveError(error, 'add'));
+      setDeleteError(towerErrorMessage(error));
+    } finally {
+      deletePending.current = false;
+      setDeleting(false);
     }
-  };
-
-  const handleUpdateTower = async () => {
-    if (!editingTower) return;
-
-    if (!towerForm.occupancyUnknown && towerForm.occupiedUnits === '') {
-      alert('Enter occupied units or select “Occupancy information is not available”.');
-      return;
-    }
-
-    try {
-      await updateTower({
-        ...editingTower,
-        name: towerForm.name,
-        region: towerForm.region,
-        address: towerForm.address,
-        floors: Number(towerForm.floors),
-        units: Number(towerForm.units),
-        occupiedUnits: towerForm.occupancyUnknown ? null : Number(towerForm.occupiedUnits),
-        yearBuilt: Number(towerForm.yearBuilt)
-      });
-      setEditingTower(null);
-      resetTowerForm();
-    } catch (error) {
-      alert(getTowerSaveError(error, 'update'));
-    }
-  };
-
-  const handleDeleteTower = async (id: string) => {
-    if (confirm('Are you sure you want to delete this tower?')) {
-      try {
-        await deleteTower(id);
-      } catch {
-        alert('Unable to delete tower. Make sure your admin account has permission in Supabase.');
-      }
-    }
-  };
-
-  const handleEditTower = (tower: Tower) => {
-    setEditingTower(tower);
-    setTowerForm({
-      name: tower.name,
-      region: tower.region,
-      address: tower.address,
-      floors: tower.floors.toString(),
-      units: tower.units.toString(),
-      occupiedUnits: tower.occupiedUnits?.toString() ?? '',
-      occupancyUnknown: tower.occupiedUnits === null,
-      yearBuilt: tower.yearBuilt.toString()
-    });
-  };
-
-  const resetTowerForm = () => {
-    setTowerForm({
-      name: '',
-      region: 'Manila',
-      address: '',
-      floors: '',
-      units: '',
-      occupiedUnits: '',
-      occupancyUnknown: false,
-      yearBuilt: ''
-    });
   };
 
   const handleDeleteUser = (id: string) => {
@@ -157,10 +82,14 @@ function AdminDashboardContent({
     alert(`Password reset link sent to ${user.email}\n\nNew temporary password: password123`);
   };
 
-  const filteredTowers = towers.filter(t => 
-    t.name.toLowerCase().includes(towerSearch.toLowerCase()) ||
-    t.region.toLowerCase().includes(towerSearch.toLowerCase()) ||
-    t.address.toLowerCase().includes(towerSearch.toLowerCase())
+  const towerYears = [...new Set(towers.map(tower => tower.dataYear))].sort((a, b) => b - a);
+  const search = towerSearch.trim().toLowerCase();
+  const filteredTowers = towers.filter(t =>
+    (towerCity === 'all' || t.region === towerCity) &&
+    (towerYear === 'all' || String(t.dataYear) === towerYear) &&
+    (t.name.toLowerCase().includes(search) ||
+      t.region.toLowerCase().includes(search) ||
+      t.address.toLowerCase().includes(search))
   );
 
   const filteredUsers = users.filter(u =>
@@ -182,115 +111,41 @@ function AdminDashboardContent({
               <p className="text-gray-600 mt-1">Add, edit, or remove condominium towers</p>
             </div>
             
-            <Dialog open={isAddTowerOpen} onOpenChange={setIsAddTowerOpen}>
-              <DialogTrigger asChild>
-                <Button className="gap-2">
-                  <Plus className="w-4 h-4" />
-                  Add Tower
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>Add New Tower</DialogTitle>
-                  <DialogDescription>Enter the details of the new condominium tower</DialogDescription>
-                </DialogHeader>
-                <div className="grid grid-cols-2 gap-4 py-4">
-                  <div className="space-y-2">
-                    <Label>Tower Name</Label>
-                    <Input 
-                      value={towerForm.name}
-                      onChange={(e) => setTowerForm({...towerForm, name: e.target.value})}
-                      placeholder="e.g., Century Spire"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Region</Label>
-                    <Select value={towerForm.region} onValueChange={(v) => setTowerForm({...towerForm, region: v as Region})}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {REGIONS.map(region => (
-                          <SelectItem key={region} value={region}>{region}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="col-span-2 space-y-2">
-                    <Label>Address</Label>
-                    <Input 
-                      value={towerForm.address}
-                      onChange={(e) => setTowerForm({...towerForm, address: e.target.value})}
-                      placeholder="e.g., Century City, Makati"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Floors</Label>
-                    <Input 
-                      type="number"
-                      value={towerForm.floors}
-                      onChange={(e) => setTowerForm({...towerForm, floors: e.target.value})}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Total Units</Label>
-                    <Input 
-                      type="number"
-                      value={towerForm.units}
-                      onChange={(e) => setTowerForm({...towerForm, units: e.target.value})}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Occupied Units</Label>
-                    <Input 
-                      type="number"
-                      value={towerForm.occupiedUnits}
-                      onChange={(e) => setTowerForm({...towerForm, occupiedUnits: e.target.value})}
-                      disabled={towerForm.occupancyUnknown}
-                    />
-                    <Label htmlFor="occupancy-unknown" className="flex items-center gap-2 text-sm font-normal">
-                      <input
-                        id="occupancy-unknown"
-                        type="checkbox"
-                        checked={towerForm.occupancyUnknown}
-                        onChange={(e) => setTowerForm({
-                          ...towerForm,
-                          occupancyUnknown: e.target.checked,
-                          occupiedUnits: e.target.checked ? '' : towerForm.occupiedUnits
-                        })}
-                      />
-                      Occupancy information is not available
-                    </Label>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Year Built</Label>
-                    <Input 
-                      type="number"
-                      value={towerForm.yearBuilt}
-                      onChange={(e) => setTowerForm({...towerForm, yearBuilt: e.target.value})}
-                    />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => setIsAddTowerOpen(false)}>Cancel</Button>
-                  <Button onClick={handleAddTower}>Add Tower</Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+            <Button className="gap-2" onClick={() => setIsAddTowerOpen(true)}>
+              <Plus className="w-4 h-4" />Add Tower
+            </Button>
           </div>
 
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>All Towers ({filteredTowers.length})</CardTitle>
-                <div className="relative w-64">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <CardTitle>Towers ({filteredTowers.length} of {towers.length})</CardTitle>
+                <div className="flex flex-wrap items-end gap-3">
+                <label className="space-y-1 text-sm">
+                  <span className="block">City</span>
+                  <select className="h-9 rounded-md border border-gray-200 bg-white px-3" value={towerCity} onChange={e => setTowerCity(e.target.value)}>
+                    <option value="all">All cities</option>
+                    {REGIONS.map(city => <option key={city} value={city}>{city}</option>)}
+                  </select>
+                </label>
+                <label className="space-y-1 text-sm">
+                  <span className="block">Data Year</span>
+                  <select className="h-9 rounded-md border border-gray-200 bg-white px-3" value={towerYear} onChange={e => setTowerYear(e.target.value)}>
+                    <option value="all">All years</option>
+                    {towerYears.map(year => <option key={year} value={year}>{year}</option>)}
+                  </select>
+                </label>
+                <div className="relative w-full sm:w-64">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <Input 
                     placeholder="Search towers..."
+                    aria-label="Search towers"
                     value={towerSearch}
                     onChange={(e) => setTowerSearch(e.target.value)}
                     className="pl-9"
                   />
+                </div>
+                {(towerCity !== 'all' || towerYear !== 'all' || towerSearch) && <Button variant="outline" onClick={() => { setTowerCity('all'); setTowerYear('all'); setTowerSearch(''); }}>Clear filters</Button>}
                 </div>
               </div>
             </CardHeader>
@@ -313,18 +168,21 @@ function AdminDashboardContent({
                     <TableHead>Address</TableHead>
                     <TableHead>Floors</TableHead>
                     <TableHead>Units</TableHead>
+                    <TableHead>Data Year</TableHead>
                     <TableHead>Occupancy</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  {filteredTowers.length === 0 && <TableRow><TableCell colSpan={8} className="py-10 text-center text-gray-500">No towers match your search and filters.</TableCell></TableRow>}
                   {filteredTowers.map(tower => (
                     <TableRow key={tower.id}>
                       <TableCell className="font-medium">{tower.name}</TableCell>
-                      <TableCell>{tower.region}</TableCell>
+                      <TableCell><CityBadge city={tower.region} /></TableCell>
                       <TableCell>{tower.address}</TableCell>
                       <TableCell>{tower.floors}</TableCell>
                       <TableCell>{tower.units.toLocaleString()}</TableCell>
+                      <TableCell>{tower.dataYear}</TableCell>
                       <TableCell>
                         <span className="text-sm text-gray-600">
                           {tower.occupiedUnits === null ? 'Not reported' : `${((tower.occupiedUnits / tower.units) * 100).toFixed(1)}%`}
@@ -332,106 +190,14 @@ function AdminDashboardContent({
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-2">
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => handleEditTower(tower)}
-                              >
-                                <Edit className="w-4 h-4" />
-                              </Button>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-2xl">
-                              <DialogHeader>
-                                <DialogTitle>Edit Tower</DialogTitle>
-                                <DialogDescription>Update tower information</DialogDescription>
-                              </DialogHeader>
-                              <div className="grid grid-cols-2 gap-4 py-4">
-                                <div className="space-y-2">
-                                  <Label>Tower Name</Label>
-                                  <Input 
-                                    value={towerForm.name}
-                                    onChange={(e) => setTowerForm({...towerForm, name: e.target.value})}
-                                  />
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>Region</Label>
-                                  <Select value={towerForm.region} onValueChange={(v) => setTowerForm({...towerForm, region: v as Region})}>
-                                    <SelectTrigger>
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {REGIONS.map(region => (
-                                        <SelectItem key={region} value={region}>{region}</SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-                                <div className="col-span-2 space-y-2">
-                                  <Label>Address</Label>
-                                  <Input 
-                                    value={towerForm.address}
-                                    onChange={(e) => setTowerForm({...towerForm, address: e.target.value})}
-                                  />
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>Floors</Label>
-                                  <Input 
-                                    type="number"
-                                    value={towerForm.floors}
-                                    onChange={(e) => setTowerForm({...towerForm, floors: e.target.value})}
-                                  />
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>Total Units</Label>
-                                  <Input 
-                                    type="number"
-                                    value={towerForm.units}
-                                    onChange={(e) => setTowerForm({...towerForm, units: e.target.value})}
-                                  />
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>Occupied Units</Label>
-                                  <Input 
-                                  type="number"
-                                  value={towerForm.occupiedUnits}
-                                  onChange={(e) => setTowerForm({...towerForm, occupiedUnits: e.target.value})}
-                                  disabled={towerForm.occupancyUnknown}
-                                />
-                                <Label htmlFor="edit-occupancy-unknown" className="flex items-center gap-2 text-sm font-normal">
-                                  <input
-                                    id="edit-occupancy-unknown"
-                                    type="checkbox"
-                                    checked={towerForm.occupancyUnknown}
-                                    onChange={(e) => setTowerForm({
-                                      ...towerForm,
-                                      occupancyUnknown: e.target.checked,
-                                      occupiedUnits: e.target.checked ? '' : towerForm.occupiedUnits
-                                    })}
-                                  />
-                                  Occupancy information is not available
-                                </Label>
-                                </div>
-                                <div className="space-y-2">
-                                  <Label>Year Built</Label>
-                                  <Input 
-                                    type="number"
-                                    value={towerForm.yearBuilt}
-                                    onChange={(e) => setTowerForm({...towerForm, yearBuilt: e.target.value})}
-                                  />
-                                </div>
-                              </div>
-                              <DialogFooter>
-                                <Button variant="outline" onClick={() => setEditingTower(null)}>Cancel</Button>
-                                <Button onClick={handleUpdateTower}>Save Changes</Button>
-                              </DialogFooter>
-                            </DialogContent>
-                          </Dialog>
+                          <Button variant="outline" size="sm" aria-label={`Edit ${tower.name}`} onClick={() => setEditingTower(tower)}>
+                            <Edit className="w-4 h-4" />
+                          </Button>
                           <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => handleDeleteTower(tower.id)}
+                            aria-label={`Delete ${tower.name}`}
+                            onClick={() => { setDeleteError(''); setDeletingTower(tower); }}
                           >
                             <Trash2 className="w-4 h-4 text-red-600" />
                           </Button>
@@ -533,16 +299,37 @@ function AdminDashboardContent({
           </Card>
         </div>
       )}
+      <Dialog open={isAddTowerOpen || editingTower !== null} onOpenChange={open => {
+        if (!open && !savingTower) { setIsAddTowerOpen(false); setEditingTower(null); }
+      }}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingTower ? 'Edit Tower' : 'Add New Tower'}</DialogTitle>
+            <DialogDescription>Enter tower details and occupancy, then save.</DialogDescription>
+          </DialogHeader>
+          <TowerForm key={editingTower?.id ?? 'new'} tower={editingTower ?? undefined}
+            onBusyChange={setSavingTower}
+            onCancel={() => { setIsAddTowerOpen(false); setEditingTower(null); }}
+            onSave={async value => {
+              if (editingTower) await updateTower({ ...value, id: editingTower.id });
+              else await addTower(value);
+              setIsAddTowerOpen(false); setEditingTower(null);
+            }} />
+        </DialogContent>
+      </Dialog>
+      <Dialog open={deletingTower !== null} onOpenChange={open => { if (!open && !deleting) setDeletingTower(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete tower?</DialogTitle>
+            <DialogDescription>Delete {deletingTower?.name}? This permanently removes the tower from the database.</DialogDescription>
+          </DialogHeader>
+          {deleteError && <p role="alert" className="text-sm text-red-600">{deleteError}</p>}
+          <DialogFooter>
+            <Button variant="outline" disabled={deleting} onClick={() => setDeletingTower(null)}>Cancel</Button>
+            <Button variant="destructive" disabled={deleting} onClick={handleDeleteTower}>{deleting ? 'Deleting…' : 'Delete Tower'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
-}
-
-function getTowerSaveError(error: unknown, action: 'add' | 'update') {
-  const message = error instanceof Error ? error.message : 'Unknown Supabase error.';
-
-  if (message.includes('occupied_units') && message.includes('null')) {
-    return 'Supabase still requires occupied units. Run supabase/make_occupied_units_optional.sql in the Supabase SQL Editor, then try again.';
-  }
-
-  return `Unable to ${action} tower: ${message}`;
 }

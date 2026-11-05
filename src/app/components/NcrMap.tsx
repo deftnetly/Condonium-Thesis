@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
-import { Building2, MapPin, Users } from 'lucide-react';
+import { useState } from 'react';
+import { Building2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { REGIONS, type Region } from '../data/mockData';
 import { useTowers } from '../context/TowersContext';
+import { RegionDetails } from './RegionDetails';
 
 type MapRegion = {
   id: string;
@@ -115,20 +116,6 @@ export function NcrMap() {
   const selectedArea = mapRegions.find((area) => area.id === selectedAreaId) ?? mapRegions[0];
   const selectedRegion = selectedArea.region;
 
-  const selectedTowers = useMemo(
-    () => towers.filter((tower) => tower.region === selectedRegion),
-    [selectedRegion, towers]
-  );
-
-  const towersWithOccupancy = selectedTowers.filter((tower) => tower.occupiedUnits !== null);
-  const totalUnits = towersWithOccupancy.reduce((sum, tower) => sum + tower.units, 0);
-  const occupiedUnits = towersWithOccupancy.reduce((sum, tower) => sum + (tower.occupiedUnits ?? 0), 0);
-  const availableUnits = totalUnits - occupiedUnits;
-  const estimatedResidents = selectedTowers.reduce(
-    (sum, tower) => sum + Math.round((tower.occupiedUnits ?? 0) * 3.5),
-    0
-  );
-
   if (loading) {
     return (
       <div className="text-center py-12">
@@ -210,117 +197,8 @@ export function NcrMap() {
           </CardContent>
         </Card>
 
-        <div className="space-y-3">
-          <Card className="border-[#E2E8F0] shadow-sm">
-            <CardHeader className="px-4 py-3">
-              <CardTitle className="text-base">{displayRegionName(selectedArea.label)}</CardTitle>
-            </CardHeader>
-            <CardContent className="px-4 pb-4 pt-0">
-              <div className="grid grid-cols-3 gap-2">
-                <StatTile label="Tower Data" value={selectedTowers.length} icon={Building2} />
-                <StatTile label="Occupied Units" value={towersWithOccupancy.length ? occupiedUnits.toLocaleString() : 'Not reported'} icon={MapPin} />
-                <StatTile label="Est. Residents" value={towersWithOccupancy.length ? estimatedResidents.toLocaleString() : 'Not reported'} icon={Users} />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-[#E2E8F0] shadow-sm">
-            <CardHeader className="px-4 py-3">
-              <CardTitle className="text-base">Condominiums</CardTitle>
-            </CardHeader>
-            <CardContent className="px-4 pb-4 pt-0">
-              {selectedTowers.length > 0 ? (
-                <div className="max-h-[280px] space-y-2 overflow-y-auto pr-1">
-                  {selectedTowers.map((tower) => {
-                    const occupancyRate = tower.occupiedUnits === null ? null : ((tower.occupiedUnits / tower.units) * 100).toFixed(1);
-
-                    return (
-                      <div
-                        key={tower.id}
-                        className="rounded-lg border border-[#E2E8F0] p-2.5 transition-colors hover:bg-[#F8FAFC]"
-                      >
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                          <div>
-                            <h3 className="text-sm font-semibold text-[#0F172A]">{tower.name}</h3>
-                            <p className="text-xs text-[#64748B] mt-0.5">{tower.address}</p>
-                          </div>
-                          <span className="inline-flex w-fit items-center rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-[#2563EB]">
-                            {occupancyRate === null ? 'Not reported' : `${occupancyRate}%`}
-                          </span>
-                        </div>
-                        <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
-                          <TowerMetric label="Floors" value={tower.floors} />
-                          <TowerMetric label="Units" value={tower.units} />
-                          <TowerMetric label="Built" value={tower.yearBuilt} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="text-center py-4">
-                  <Building2 className="w-8 h-8 text-[#CBD5E1] mx-auto mb-2" />
-                  <p className="text-sm font-medium text-[#64748B]">No condominium records yet</p>
-                  <p className="text-xs text-[#94A3B8] mt-1">
-                    {displayRegionName(selectedArea.label)} has 0 towers in Tower Data.
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="border-[#E2E8F0] shadow-sm">
-            <CardContent className="p-3">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs text-[#64748B]">Available Units in Listed Condominiums</p>
-                  <p className="text-lg font-bold text-[#0F172A]">{towersWithOccupancy.length ? availableUnits.toLocaleString() : 'Not reported'}</p>
-                </div>
-                <div className="h-8 w-8 rounded-lg bg-green-50 flex items-center justify-center">
-                  <Building2 className="h-4 w-4 text-[#22C55E]" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        <RegionDetails region={selectedRegion} towers={towers} />
       </div>
-    </div>
-  );
-}
-
-function displayRegionName(region: string) {
-  return region;
-}
-
-function StatTile({
-  label,
-  value,
-  icon: Icon
-}: {
-  label: string;
-  value: number | string;
-  icon: typeof Building2;
-}) {
-  return (
-    <div className="rounded-lg bg-[#F8FAFC] p-2 border border-[#E2E8F0]">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <p className="text-xs text-[#64748B] leading-tight">{label}</p>
-          <p className="text-lg font-bold text-[#0F172A]">{value}</p>
-        </div>
-        <div className="hidden h-8 w-8 rounded-lg bg-white border border-[#E2E8F0] items-center justify-center sm:flex">
-          <Icon className="h-3.5 w-3.5 text-[#2563EB]" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TowerMetric({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-md bg-[#F8FAFC] px-2 py-1">
-      <p className="text-xs text-[#64748B]">{label}</p>
-      <p className="text-sm font-semibold text-[#0F172A]">{value.toLocaleString()}</p>
     </div>
   );
 }

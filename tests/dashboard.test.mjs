@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+const encode = source => 'data:text/javascript;base64,' + Buffer.from(stripTypeScriptTypes(source)).toString('base64');
+const stats = encode(fs.readFileSync(new URL('../src/app/data/towerStats.ts', import.meta.url), 'utf8')
+  .replace(/import .* from '\.\/mockData';/, 'const REGIONS = ["Makati", "Manila"];'));
+const { getDashboardStats } = await import(encode(fs.readFileSync(new URL('../src/app/data/dashboardStats.ts', import.meta.url), 'utf8')
+  .replace(/import .* from '\.\/mockData';/, '')
+  .replace("'./towerStats'", JSON.stringify(stats))));
+const tower = (region, dataYear, units, occupiedUnits) => ({ region, dataYear, units, occupiedUnits });
+
+test('dashboard filters by record year and city and weights occupancy by unit capacity', () => {
+  const records = [tower('Makati', 2026, 100, 50), tower('Makati', 2026, 300, 300), tower('Makati', 2026, 200, null), tower('Manila', 2026, 100, 20), tower('Makati', 2025, 100, 10)];
+  const stats = getDashboardStats(records, 2026, 'Makati');
+  assert.equal(stats.towers, 3);
+  assert.equal(stats.population, 1225);
+  assert.equal(stats.occupancyRate, 87.5);
+  assert.equal(stats.vacantUnits, 50);
+  assert.equal(stats.unknownUnits, 200);
+  assert.equal(stats.growthRate, null);
+  assert.equal(stats.history.find(row => row.year === '2025').population, 35);
+  assert.equal(getDashboardStats(records, 2026, 'All').towers, 4);
+  assert.equal(getDashboardStats(records.slice(1), 2026, 'Makati').towers, 2);
+});
+test('unknown occupancy and absent years remain missing, while reported zero stays zero', () => {
+  const records = [tower('Manila', 2024, 100, 10), tower('Manila', 2026, 100, null)];
+  const stats = getDashboardStats(records, 2026, 'Manila');
+  assert.equal(stats.population, null);
+  assert.equal(stats.occupancyRate, null);
+  assert.equal(stats.vacantUnits, 0);
+  assert.equal(stats.history.find(row => row.year === '2025').population, null);
+  const zero = getDashboardStats([tower('Manila', 2026, 100, 0)], 2026, 'All');
+  assert.equal(zero.population, 0);
+  assert.equal(zero.occupancyRate, 0);
+});
+test('annual change is computed from saved records and rounding matches tower rows', () => {
+  const records = [tower('Makati', 2025, 100, 10), tower('Makati', 2026, 100, 20)];
+  assert.equal(getDashboardStats(records, 2026, 'Makati').growthRate, 100);
+  assert.equal(getDashboardStats([tower('Makati', 2026, 2, 1), tower('Makati', 2026, 2, 1)], 2026, 'All').population, 8);
+});
+
+test('All Years includes all saved years, respects the city filter, and has no annual growth rate', () => {
+  const records = [tower('Makati', 2020, 100, 50), tower('Makati', 2026, 200, 100), tower('Manila', 2026, 300, null)];
+  const all = getDashboardStats(records, 'All', 'All');
+  assert.equal(all.towers, 3);
+  assert.equal(all.units, 600);
+  assert.equal(all.population, 525);
+  assert.equal(all.occupancyRate, 50);
+  assert.equal(all.unknownUnits, 300);
+  assert.equal(all.growthRate, null);
+  assert.equal(all.history.length, 7);
+  assert.equal(all.history.at(-1).year, '2026');
+  assert.equal(getDashboardStats(records, 'All', 'Makati').towers, 2);
+  assert.equal(getDashboardStats([], 'All', 'All').towers, 0);
+});
