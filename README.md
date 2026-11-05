@@ -3,6 +3,9 @@
 
   This is the NCR Condominium Population Monitoring System code bundle.
 
+  New to the project? Follow [the Windows setup guide](GUIDE_FOR_GROUPMATES.md).
+  After setup, double-click `START_SYSTEM.cmd` to open the system.
+
   ## Running the code
 
   Run `npm i` to install the dependencies.
