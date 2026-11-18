@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { MobileSection } from './MobileSection';
 import { CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Download, FileSpreadsheet, FileText, Printer, TrendingUp, Users, Building2, Percent, SlidersHorizontal } from 'lucide-react';
 import { Button } from './ui/button';
@@ -137,8 +138,8 @@ export function ReportsPage({ role }: ReportsPageProps) {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-5 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white p-6 text-slate-900 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
+    <div className="min-w-0 space-y-4 sm:space-y-6 [&_[data-slot=card]]:min-w-0">
+      <div className="flex flex-col gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white p-4 text-slate-900 sm:gap-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-600">NCR Condominium Monitor</p><h2 className="text-2xl font-semibold tracking-tight">Reports &amp; insights</h2>
           <p className="text-sm text-slate-500 mt-2 max-w-lg">
@@ -164,6 +165,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
         </div>
       </div>
 
+      <MobileSection summary={`${yearLabel} · ${selectedRegion === 'All' ? 'All cities' : selectedRegion} · Report options`}>
       <Card className="gap-0 border-slate-200 py-0 shadow-sm print:hidden">
         <CardHeader className="flex flex-row items-center gap-2 border-b border-slate-100 px-5 py-4"><SlidersHorizontal className="h-4 w-4 text-blue-600" /><CardTitle className="text-sm font-semibold">Customize your report</CardTitle></CardHeader>
         <CardContent className="p-5">
@@ -196,10 +198,13 @@ export function ReportsPage({ role }: ReportsPageProps) {
           </div>
         </CardContent>
       </Card>
+      </MobileSection>
 
+      <MobileSection summary="About these estimates">
       <p className="text-xs leading-relaxed text-slate-500">Occupancy reported for {towerStats.knownTowers} of {totalTowers} records. Population uses 3.5 people per occupied unit; unreported occupancy is excluded.{selectedYear === 'All' && ' All Years combines annual records, including towers recorded in multiple years.'}</p>
+      </MobileSection>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <ReportStat title="Estimated Population" value={totalPopulation?.toLocaleString() ?? 'Not reported'} icon={Users} />
         <ReportStat title="Tower Records" value={totalTowers} icon={Building2} />
         <ReportStat title="Occupancy Rate" value={averageOccupancy === null ? 'Not reported' : `${averageOccupancy.toFixed(1)}%`} icon={Percent} />
@@ -207,19 +212,27 @@ export function ReportsPage({ role }: ReportsPageProps) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <RegionComparisonCard title="Estimated Population by City" description="Based on saved records with reported occupancy." yearLabel={yearLabel} data={populationByRegion.map(row => ({ name: row.name, value: row.population }))} color="blue" unit="people" />
+        <RegionComparisonCard
+          title={towerStats.compareYears ? 'Estimated Population by Data Year' : 'Estimated Population by City'}
+          description={towerStats.compareYears ? `${displayRegion(selectedRegion)} residents based on reported occupied units in each year.` : 'Based on saved records with reported occupancy.'}
+          yearLabel={yearLabel}
+          data={(towerStats.compareYears ? towerStats.yearlyComparisons : populationByRegion).map(row => ({ name: row.name, value: row.population }))}
+          preserveOrder={towerStats.compareYears}
+          color="blue" unit="people"
+        />
 
         <Card>
           <CardHeader className="px-5 py-4">
             <CardTitle className="text-base">{reportType === 'growth' ? 'Population Growth Trend' : 'Occupancy Breakdown'}</CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5 pt-0">
-            <ResponsiveContainer width="100%" height={230}>
+            <div className="analytics-chart">
+            <ResponsiveContainer width="100%" height="100%">
               {reportType === 'growth' ? (
                 <LineChart data={growthData}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="year" />
-                  <YAxis />
+                  <XAxis dataKey="year" tick={{ fontSize: 11 }} minTickGap={16} />
+                  <YAxis width={44} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(value: number) => value.toLocaleString()} />
                   <Line type="monotone" dataKey="population" stroke="#2563EB" strokeWidth={3} dot={{ r: 3 }} />
                 </LineChart>
@@ -229,10 +242,11 @@ export function ReportsPage({ role }: ReportsPageProps) {
                     {occupancyData.filter(item => item.value > 0).map(item => <Cell key={item.name} fill={item.color} />)}
                   </Pie>
                   <Tooltip formatter={(value: number) => `${value.toLocaleString()} units`} />
-                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
+                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} formatter={(value) => <span className="text-slate-700">{value}: {occupancyData.find(item => item.name === value)?.value.toLocaleString()}</span>} />
                 </PieChart>
               )}
             </ResponsiveContainer>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -377,13 +391,13 @@ function ReportStat({
 }) {
   return (
     <Card className="border-[#E2E8F0]">
-      <CardContent className="p-4">
+      <CardContent className="p-3 sm:p-4">
         <div className="flex items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-[#64748B]">{title}</p>
-            <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-slate-900">{value}</p>
+            <p className="mt-2 break-words text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-slate-900">{value}</p>
           </div>
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 ring-1 ring-blue-100">
+          <div className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 ring-1 ring-blue-100">
             <Icon className="h-4 w-4 text-[#2563EB]" />
           </div>
         </div>

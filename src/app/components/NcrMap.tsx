@@ -136,8 +136,14 @@ export function NcrMap() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-3xl font-bold text-[#0F172A]">Regions View</h2>
-        <p className="text-[#64748B] mt-2">Interactive NCR map with condominium towers by area</p>
+        <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">Explore cities</h2>
+        <p className="text-sm text-[#64748B] mt-2">Choose a city to see its towers and population.</p>
+        <label className="mt-4 block space-y-2 text-sm font-medium sm:hidden">
+          <span>City</span>
+          <select className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3" value={selectedAreaId} onChange={event => setSelectedAreaId(event.target.value)}>
+            {mapRegions.map(area => <option key={area.id} value={area.id}>{area.label}</option>)}
+          </select>
+        </label>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(380px,1fr)] gap-6 items-start">
@@ -149,7 +155,7 @@ export function NcrMap() {
             <div className="relative overflow-hidden rounded-lg bg-white border border-[#E2E8F0] px-4 py-5">
               <svg
                 viewBox="20 0 340 610"
-                className="mx-auto h-auto w-full max-w-[340px]"
+                className="mx-auto h-auto w-[90%] max-w-[340px] sm:w-full"
                 role="img"
                 aria-label="Clickable NCR map"
               >

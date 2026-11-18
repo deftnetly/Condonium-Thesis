@@ -152,12 +152,12 @@ export function DashboardLayout({ children, activeTab, onTabChange, showTabs }: 
           <Button variant="ghost" size="icon" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} aria-controls="dashboard-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(open => !open)}>{mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</Button>
           <span className="text-sm font-semibold text-slate-800">{navItems.find(item => item.id === activeTab)?.label ?? 'Condominium'}</span>
         </header>
-        <main className="p-4 sm:p-6 lg:p-8">
+        <main className="mobile-workspace min-w-0 p-4 sm:p-6 lg:p-8">
           {children}
         </main>
 
         {/* Footer Note */}
-        <footer className="border-t border-[#E2E8F0] bg-white mt-12">
+        <footer className="hidden sm:block border-t border-[#E2E8F0] bg-white mt-12">
           <div className="px-8 py-6">
             <p className="text-sm text-[#64748B] text-center italic">
               - ^^ - 

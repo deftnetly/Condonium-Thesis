@@ -36,6 +36,7 @@ function AdminDashboardContent({
   const [users, setUsers] = useState<User[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
   const [usersError, setUsersError] = useState<string | null>(null);
+  const [towerLimit, setTowerLimit] = useState(12);
   const [towerSearch, setTowerSearch] = useState('');
   const [towerCity, setTowerCity] = useState('all');
   const [towerYear, setTowerYear] = useState('all');
@@ -92,6 +93,8 @@ function AdminDashboardContent({
       t.address.toLowerCase().includes(search))
   );
 
+  useEffect(() => { setTowerLimit(12); }, [towerSearch, towerCity, towerYear]);
+
   const filteredUsers = users.filter(u =>
     u.name.toLowerCase().includes(userSearch.toLowerCase()) ||
     u.email.toLowerCase().includes(userSearch.toLowerCase())
@@ -105,7 +108,7 @@ function AdminDashboardContent({
 
       {activeTab === 'towers' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-2xl font-semibold text-gray-900">Tower Management</h2>
               <p className="text-gray-600 mt-1">Add, edit, or remove condominium towers</p>
@@ -160,7 +163,7 @@ function AdminDashboardContent({
                   <p className="font-medium text-gray-600">{towersError}</p>
                 </div>
               ) : (
-              <Table>
+              <Table className="mobile-records">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
@@ -175,23 +178,23 @@ function AdminDashboardContent({
                 </TableHeader>
                 <TableBody>
                   {filteredTowers.length === 0 && <TableRow><TableCell colSpan={8} className="py-10 text-center text-gray-500">No towers match your search and filters.</TableCell></TableRow>}
-                  {filteredTowers.map(tower => (
-                    <TableRow key={tower.id}>
-                      <TableCell className="font-medium">{tower.name}</TableCell>
-                      <TableCell><CityBadge city={tower.region} /></TableCell>
-                      <TableCell>{tower.address}</TableCell>
-                      <TableCell>{tower.floors}</TableCell>
-                      <TableCell>{tower.units.toLocaleString()}</TableCell>
-                      <TableCell>{tower.dataYear}</TableCell>
-                      <TableCell>
+                  {filteredTowers.map((tower, index) => (
+                    <TableRow key={tower.id} className={index >= towerLimit ? 'hidden sm:table-row' : undefined}>
+                      <TableCell data-label="Name" className="font-medium">{tower.name}</TableCell>
+                      <TableCell data-label="City"><CityBadge city={tower.region} /></TableCell>
+                      <TableCell data-label="Address">{tower.address}</TableCell>
+                      <TableCell data-label="Floors">{tower.floors}</TableCell>
+                      <TableCell data-label="Units">{tower.units.toLocaleString()}</TableCell>
+                      <TableCell data-label="Data year">{tower.dataYear}</TableCell>
+                      <TableCell data-label="Occupancy">
                         <span className="text-sm text-gray-600">
                           {tower.occupiedUnits === null ? 'Not reported' : `${((tower.occupiedUnits / tower.units) * 100).toFixed(1)}%`}
                         </span>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Actions">
                         <div className="flex gap-2">
                           <Button variant="outline" size="sm" aria-label={`Edit ${tower.name}`} onClick={() => setEditingTower(tower)}>
-                            <Edit className="w-4 h-4" />
+                            <Edit className="w-4 h-4" /><span className="sm:hidden">Edit</span>
                           </Button>
                           <Button 
                             variant="outline" 
@@ -199,7 +202,7 @@ function AdminDashboardContent({
                             aria-label={`Delete ${tower.name}`}
                             onClick={() => { setDeleteError(''); setDeletingTower(tower); }}
                           >
-                            <Trash2 className="w-4 h-4 text-red-600" />
+                            <Trash2 className="w-4 h-4 text-red-600" /><span className="sm:hidden">Delete</span>
                           </Button>
                         </div>
                       </TableCell>
@@ -207,6 +210,11 @@ function AdminDashboardContent({
                   ))}
                 </TableBody>
               </Table>
+              )}
+              {!towersLoading && !towersError && filteredTowers.length > towerLimit && (
+                <Button variant="outline" className="mt-5 min-h-11 w-full sm:hidden" onClick={() => setTowerLimit(limit => limit + 12)}>
+                  Show more towers ({Math.min(towerLimit, filteredTowers.length)} of {filteredTowers.length})
+                </Button>
               )}
             </CardContent>
           </Card>
@@ -222,9 +230,9 @@ function AdminDashboardContent({
 
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <CardTitle>All Users ({filteredUsers.length})</CardTitle>
-                <div className="relative w-64">
+                <div className="relative w-full sm:w-64">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <Input 
                     placeholder="Search users..."
@@ -246,7 +254,7 @@ function AdminDashboardContent({
                   <p className="font-medium text-gray-600">Unable to load users: {usersError}</p>
                 </div>
               ) : (
-              <Table>
+              <Table className="mobile-records">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
@@ -259,9 +267,9 @@ function AdminDashboardContent({
                 <TableBody>
                   {filteredUsers.map(user => (
                     <TableRow key={user.id}>
-                      <TableCell className="font-medium">{user.name}</TableCell>
-                      <TableCell>{user.email}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Name" className="font-medium">{user.name}</TableCell>
+                      <TableCell data-label="Email">{user.email}</TableCell>
+                      <TableCell data-label="Role">
                         <span className={`px-2 py-1 rounded text-xs font-medium ${
                           user.role === 'admin' 
                             ? 'bg-purple-100 text-purple-700' 
@@ -270,15 +278,15 @@ function AdminDashboardContent({
                           {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
                         </span>
                       </TableCell>
-                      <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Created">{new Date(user.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell data-label="Actions">
                         <div className="flex gap-2">
                           <Button 
                             variant="outline" 
                             size="sm"
                             onClick={() => handleResetPassword(user)}
                           >
-                            <Key className="w-4 h-4" />
+                            <Key className="w-4 h-4" /><span className="sm:hidden">Reset password</span>
                           </Button>
                           <Button 
                             variant="outline" 
@@ -286,7 +294,7 @@ function AdminDashboardContent({
                             onClick={() => handleDeleteUser(user.id)}
                             disabled={user.role === 'admin'}
                           >
-                            <Trash2 className="w-4 h-4 text-red-600" />
+                            <Trash2 className="w-4 h-4 text-red-600" /><span className="sm:hidden">Delete</span>
                           </Button>
                         </div>
                       </TableCell>

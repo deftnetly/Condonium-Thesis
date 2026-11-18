@@ -12,11 +12,11 @@ interface KPICardProps {
 export function KPICard({ title, value, icon: Icon, trend, trendColor = 'blue' }: KPICardProps) {
   return (
     <Card className="hover:shadow-md transition-all duration-200 border-[#E2E8F0]">
-      <CardContent className="p-4">
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
+      <CardContent className="p-3 sm:p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-[#64748B] mb-1">{title}</p>
-            <p className="text-2xl font-bold text-[#0F172A] mb-2">{value}</p>
+            <p className="text-xl sm:text-2xl font-bold text-[#0F172A] mb-2 break-words">{value}</p>
             {trend && (
               <div className={`flex items-center gap-1 text-xs font-medium ${
                 trendColor === 'green' ? 'text-[#22C55E]' : trendColor === 'red' ? 'text-[#EF4444]' : 'text-[#64748B]'
@@ -27,7 +27,7 @@ export function KPICard({ title, value, icon: Icon, trend, trendColor = 'blue' }
               </div>
             )}
           </div>
-          <div className={`p-2 rounded-lg ${
+          <div className={`hidden sm:block shrink-0 p-2 rounded-lg ${
             trendColor === 'green' ? 'bg-green-50' : trendColor === 'red' ? 'bg-red-50' : 'bg-[#EFF6FF]'
           }`}>
             <Icon className={`w-5 h-5 ${

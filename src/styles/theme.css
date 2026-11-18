@@ -1,5 +1,50 @@
 @custom-variant dark (&:is(.dark *));
 
+.mobile-workspace {
+  --analytics-chart-height: 230px;
+  --analytics-axis-font-size: 12px;
+}
+
+.mobile-workspace .recharts-cartesian-axis-tick-value {
+  font-size: var(--analytics-axis-font-size);
+}
+
+@media (min-width: 1024px) {
+  .mobile-workspace {
+    --analytics-chart-height: 260px;
+    --analytics-axis-font-size: 13px;
+  }
+}
+
+@media (max-width: 639px) {
+  .mobile-workspace {
+    --analytics-chart-height: 200px;
+    --analytics-axis-font-size: 10px;
+  }
+  .mobile-workspace [data-slot="card-header"],
+  .mobile-workspace [data-slot="card-content"] { padding-left: 1rem; padding-right: 1rem; }
+  .mobile-workspace button, .mobile-workspace select,
+  .mobile-workspace [data-slot="select-trigger"], .mobile-workspace input { min-height: 44px; }
+  .mobile-workspace h2 { font-size: 1.375rem; line-height: 1.4; }
+  .mobile-records, .mobile-records tbody { display: block; width: 100%; }
+  .mobile-records thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mobile-records tbody { display: grid; gap: 1rem; }
+  .mobile-records tr { display: block; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #fff; }
+  .mobile-records tr.hidden { display: none; }
+  .mobile-records td { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; white-space: normal; overflow-wrap: anywhere; padding: .4rem 0; font-size: .875rem; }
+  .mobile-records td[data-label]::before { content: attr(data-label); flex-shrink: 0; color: #64748b; font-size: .75rem; }
+  .mobile-records td:first-child { font-size: 1rem; font-weight: 600; padding-bottom: .75rem; }
+  .mobile-records td:first-child::before, .mobile-records td[data-label="Actions"]::before { display: none; }
+  .mobile-records td[data-label="Actions"] { padding-top: .75rem; border-top: 1px solid #f1f5f9; margin-top: .5rem; }
+  .mobile-records td[data-label="Actions"] > div { flex-wrap: wrap; width: 100%; }
+  .mobile-records td[data-label="Actions"] button { gap: .5rem; flex: 1; }
+}
+
+.analytics-chart {
+  height: var(--analytics-chart-height);
+  min-width: 0;
+}
+
 :root {
   --font-size: 16px;
   --background: #F8FAFC;

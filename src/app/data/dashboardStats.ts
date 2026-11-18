@@ -15,6 +15,16 @@ export function getDashboardStats(towers: Tower[], year: number | 'All', region:
   const current = summarize(year);
   const previous = summarize(year === 'All' ? NaN : year - 1);
   const years = [...new Set(towers.map(t => t.dataYear))].sort((a, b) => a - b);
+  const compareYears = year === 'All' && region !== 'All';
+  const yearlyComparisons = compareYears ? years.map(dataYear => {
+    const annual = summarize(dataYear);
+    return {
+      name: String(dataYear),
+      population: annual.population,
+      averagePeoplePerTower: annual.knownTowers > 0 ? Math.round((annual.population ?? 0) / annual.knownTowers) : null,
+      towers: annual.towers
+    };
+  }).filter(row => row.towers > 0) : [];
   const lastYear = year === 'All' ? years.at(-1) ?? 2026 : year;
   const firstYear = years[0] ?? lastYear;
   const history = Array.from({ length: Math.max(0, lastYear - firstYear + 1) }, (_, i) => {
@@ -25,5 +35,5 @@ export function getDashboardStats(towers: Tower[], year: number | 'All', region:
   const growthRate = year !== 'All' && current.population !== null && previous.population !== null && previous.population > 0 &&
     current.knownTowers === current.towers && previous.knownTowers === previous.towers
     ? ((current.population - previous.population) / previous.population) * 100 : null;
-  return { ...current, history, growthRate, years };
+  return { ...current, history, growthRate, years, compareYears, yearlyComparisons, previous };
 }

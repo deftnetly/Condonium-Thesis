@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { MobileSection } from './MobileSection';
+import { YearComparison } from './YearComparison';
 import { KPICard } from './KPICard';
 import { RegionCard } from './RegionCard';
 import { RegionComparisonCard } from './RegionComparisonCard';
@@ -16,10 +18,15 @@ export function StatisticsDashboard() {
   const { towers, loading, error } = useTowers();
   const [yearFilter, setYearFilter] = useState<number | 'All' | null>(null);
   const [selectedRegion, setSelectedRegion] = useState<Region | 'All'>('All');
+  const [comparisonPastYear, setComparisonPastYear] = useState<number | null>(null);
 
   const selectedYear = yearFilter ?? (towers.length ? Math.max(...towers.map(t => t.dataYear)) : 2026);
   const yearLabel = selectedYear === 'All' ? 'All Years' : String(selectedYear);
   const towerStats = getDashboardStats(towers, selectedYear, selectedRegion);
+  const comparisonYear = selectedYear === 'All' ? null : selectedYear;
+  const pastYears = [...new Set(towers.filter(tower => (selectedRegion === 'All' || tower.region === selectedRegion) && comparisonYear !== null && tower.dataYear < comparisonYear).map(tower => tower.dataYear))].sort((a, b) => b - a);
+  const pastYear = comparisonPastYear !== null && pastYears.includes(comparisonPastYear) ? comparisonPastYear : comparisonYear === null ? null : comparisonYear - 1;
+  const pastStats = pastYear === null ? towerStats.previous : getDashboardStats(towers, pastYear, selectedRegion);
   const displayedRegions = towerStats.displayedStats.filter(r => r.towers > 0);
   const filteredTotalPopulation = towerStats.population;
   const filteredTotalTowers = towerStats.towers;
@@ -77,9 +84,9 @@ export function StatisticsDashboard() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-4 sm:space-y-5 [&_[data-slot=card]]:min-w-0">
       {/* Title and Filters */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
         <div>
           <h2 className="text-2xl font-bold text-[#0F172A]">Dashboard Overview</h2>
         <p className="text-sm text-[#64748B] mt-1">Saved tower records for {yearLabel}. Population is estimated at 3.5 people per occupied unit.</p>
@@ -99,6 +106,7 @@ export function StatisticsDashboard() {
       </div>
 
       {/* Year and Region Selectors */}
+      <MobileSection summary={`${yearLabel} · ${selectedRegion === 'All' ? 'All cities' : selectedRegion} · Change filters`}>
       <Card className="border-[#E2E8F0]">
         <CardContent className="p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -142,16 +150,19 @@ export function StatisticsDashboard() {
           </div>
         </CardContent>
       </Card>
+      </MobileSection>
 
+      <MobileSection summary="About these estimates">
       <p className="text-sm text-[#64748B]" role="status">
         {towerStats.towers} saved tower records; occupancy reported for {towerStats.knownTowers}.
         {' '}Occupancy rates use units with reported occupancy. Population estimates exclude unreported occupancy.
         {selectedYear === 'All' && ' All Years totals combine yearly records; a tower recorded in multiple years is counted once per year, and population is summed across those records.'}
         {towerStats.towers === 0 && ' No saved towers match this Data Year and city.'}
       </p>
+      </MobileSection>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <KPICard
           title="Estimated Total Population"
           value={filteredTotalPopulation?.toLocaleString() ?? 'Not reported'}
@@ -176,6 +187,8 @@ export function StatisticsDashboard() {
         />
       </div>
 
+      <YearComparison stats={towerStats} previous={pastStats} previousYear={pastYear} pastYears={pastYears} onPastYearChange={setComparisonPastYear} year={comparisonYear} city={selectedRegion === 'All' ? 'All cities' : selectedRegion} />
+
       {/* Charts Row 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
@@ -183,11 +196,12 @@ export function StatisticsDashboard() {
             <CardTitle className="text-base">Estimated Population by Data Year</CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4 pt-0">
-            <ResponsiveContainer width="100%" height={230}>
+            <div className="analytics-chart">
+            <ResponsiveContainer width="100%" height="100%">
               <LineChart data={populationOverTime}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="year" />
-                <YAxis />
+                <XAxis dataKey="year" tick={{ fontSize: 11 }} minTickGap={16} />
+                <YAxis width={44} tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(value) => value?.toLocaleString() ?? 'Not reported'} />
                 <Legend />
                 <Line
@@ -201,14 +215,16 @@ export function StatisticsDashboard() {
                 />
               </LineChart>
             </ResponsiveContainer>
+            </div>
           </CardContent>
         </Card>
 
         <RegionComparisonCard
-          title="Estimated Population by City"
-          description="Estimated residents based on reported occupied units."
+          title={towerStats.compareYears ? 'Estimated Population by Data Year' : 'Estimated Population by City'}
+          description={towerStats.compareYears ? `${selectedRegion} residents based on reported occupied units in each year.` : 'Estimated residents based on reported occupied units.'}
           yearLabel={yearLabel}
-          data={populationByRegion.map(row => ({ name: row.name, value: row.population }))}
+          data={(towerStats.compareYears ? towerStats.yearlyComparisons : populationByRegion).map(row => ({ name: row.name, value: row.population }))}
+          preserveOrder={towerStats.compareYears}
           color="blue" unit="people"
         />
       </div>
@@ -221,35 +237,37 @@ export function StatisticsDashboard() {
           </CardHeader>
           <CardContent className="px-4 pb-4 pt-0">
             {occupancyData.length === 0 && <p className="text-sm text-[#64748B]">No unit data for this selection.</p>}
-            <ResponsiveContainer width="100%" height={230}>
+            <div className="analytics-chart">
+            <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={occupancyData}
                   cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
+                  cy="45%"
+                  innerRadius="55%"
+                  outerRadius="80%"
                   fill="#8884d8"
                   paddingAngle={5}
                   dataKey="value"
-                  label={(entry) => `${entry.name}: ${entry.value.toLocaleString()}`}
                 >
                   {occupancyData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.name === 'Occupied' ? '#22C55E' : entry.name === 'Vacant' ? '#E2E8F0' : '#F59E0B'} />
                   ))}
                 </Pie>
                 <Tooltip formatter={(value: number) => `${value.toLocaleString()} units`} />
-                <Legend />
+                <Legend formatter={(value) => <span className="text-xs text-slate-700">{value}: {occupancyData.find(item => item.name === value)?.value.toLocaleString()}</span>} />
               </PieChart>
             </ResponsiveContainer>
+            </div>
           </CardContent>
         </Card>
 
         <RegionComparisonCard
           title="Average People per Tower"
-          description="Estimated residents per tower with reported occupancy."
+          description={towerStats.compareYears ? `${selectedRegion} residents per tower with reported occupancy in each year.` : 'Estimated residents per tower with reported occupancy.'}
           yearLabel={yearLabel}
-          data={densityData.map(row => ({ name: row.name, value: row.density }))}
+          data={towerStats.compareYears ? towerStats.yearlyComparisons.map(row => ({ name: row.name, value: row.averagePeoplePerTower })) : densityData.map(row => ({ name: row.name, value: row.density }))}
+          preserveOrder={towerStats.compareYears}
           color="purple" unit="per tower"
         />
       </div>

@@ -10,6 +10,20 @@ const { getDashboardStats } = await import(encode(fs.readFileSync(new URL('../sr
   .replace("'./towerStats'", JSON.stringify(stats))));
 const tower = (region, dataYear, units, occupiedUnits) => ({ region, dataYear, units, occupiedUnits });
 
+test('comparison uses the previous calendar year for the same city with weighted occupancy', () => {
+  const records = [tower('Manila', 2025, 100, 0), tower('Manila', 2026, 100, 50), tower('Manila', 2026, 300, 300), tower('Makati', 2025, 100, 100)];
+  const stats = getDashboardStats(records, 2026, 'Manila');
+  assert.equal(stats.previous.population, 0);
+  assert.equal(stats.previous.occupancyRate, 0);
+  assert.equal(stats.previous.towers, 1);
+  assert.equal(stats.occupancyRate, 87.5);
+  assert.equal(stats.population - stats.previous.population, 1225);
+  const missing = getDashboardStats(records, 2025, 'Manila');
+  assert.equal(missing.previous.population, null);
+  assert.equal(missing.previous.occupancyRate, null);
+  assert.equal(missing.previous.towers, 0);
+});
+
 test('dashboard filters by record year and city and weights occupancy by unit capacity', () => {
   const records = [tower('Makati', 2026, 100, 50), tower('Makati', 2026, 300, 300), tower('Makati', 2026, 200, null), tower('Manila', 2026, 100, 20), tower('Makati', 2025, 100, 10)];
   const stats = getDashboardStats(records, 2026, 'Makati');
@@ -53,4 +67,27 @@ test('All Years includes all saved years, respects the city filter, and has no a
   assert.equal(all.history.at(-1).year, '2026');
   assert.equal(getDashboardStats(records, 'All', 'Makati').towers, 2);
   assert.equal(getDashboardStats([], 'All', 'All').towers, 0);
+});
+
+test('one city in All Years compares yearly population and averages in chronological order', () => {
+  const records = [
+    tower('Manila', 2026, 100, 20),
+    tower('Manila', 2020, 100, 10),
+    tower('Manila', 2026, 100, 40),
+    tower('Manila', 2026, 100, null),
+    tower('Manila', 2022, 100, null),
+    tower('Manila', 2024, 100, 0),
+    tower('Makati', 2021, 100, 100)
+  ];
+  const stats = getDashboardStats(records, 'All', 'Manila');
+  assert.equal(stats.compareYears, true);
+  assert.deepEqual(stats.yearlyComparisons, [
+    { name: '2020', population: 35, averagePeoplePerTower: 35, towers: 1 },
+    { name: '2022', population: null, averagePeoplePerTower: null, towers: 1 },
+    { name: '2024', population: 0, averagePeoplePerTower: 0, towers: 1 },
+    { name: '2026', population: 210, averagePeoplePerTower: 105, towers: 3 }
+  ]);
+  assert.equal(getDashboardStats(records, 2026, 'Manila').compareYears, false);
+  assert.equal(getDashboardStats(records, 'All', 'All').compareYears, false);
+  assert.deepEqual(getDashboardStats([], 'All', 'Manila').yearlyComparisons, []);
 });
