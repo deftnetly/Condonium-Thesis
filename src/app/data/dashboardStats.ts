@@ -6,7 +6,7 @@ export function getDashboardStats(towers: Tower[], year: number | 'All', region:
     const records = towers.filter(t => (dataYear === 'All' || t.dataYear === dataYear) && (region === 'All' || t.region === region));
     const stats = getTowerStatsForRegion(region, records);
     const known = records.filter(t => t.occupiedUnits !== null);
-    return { ...stats, records, knownTowers: known.length,
+    return { ...stats, records, knownTowers: known.length, missingTowers: records.length - known.length,
       population: known.length ? stats.population : null,
       occupancyRate: stats.unitsWithOccupancy > 0 ? stats.occupancyRate : null,
       unknownUnits: stats.units - stats.unitsWithOccupancy,

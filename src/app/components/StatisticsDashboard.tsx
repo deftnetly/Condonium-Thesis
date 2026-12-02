@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { OverviewActions } from './DashboardLayout';
+import { OccupancyCoverage } from './OccupancyCoverage';
 import { MobileSection } from './MobileSection';
 import { YearComparison } from './YearComparison';
 import { KPICard } from './KPICard';
@@ -88,7 +90,7 @@ export function StatisticsDashboard() {
       {/* Title and Filters */}
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#0F172A]">Dashboard Overview</h2>
+          <h1 className="text-2xl font-bold text-[#0F172A]">Occupancy overview</h1>
         <p className="text-sm text-[#64748B] mt-1">Saved tower records for {yearLabel}. Population is estimated at 3.5 people per occupied unit.</p>
         </div>
 
@@ -104,6 +106,8 @@ export function StatisticsDashboard() {
           </Button>
         </div>
       </div>
+
+      <OverviewActions />
 
       {/* Year and Region Selectors */}
       <MobileSection summary={`${yearLabel} · ${selectedRegion === 'All' ? 'All cities' : selectedRegion} · Change filters`}>
@@ -131,14 +135,14 @@ export function StatisticsDashboard() {
 
             <div>
               <label className="block text-sm font-medium text-[#0F172A] mb-2">
-                Filter by Region
+                City
               </label>
               <Select value={selectedRegion} onValueChange={(v) => setSelectedRegion(v as Region | 'All')}>
                 <SelectTrigger className="border-[#E2E8F0] focus:ring-[#2563EB]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="All">All Regions</SelectItem>
+                  <SelectItem value="All">All cities</SelectItem>
                   {REGIONS.map(region => (
                     <SelectItem key={region} value={region}>
                       {region}
@@ -153,11 +157,9 @@ export function StatisticsDashboard() {
       </MobileSection>
 
       <MobileSection summary="About these estimates">
-      <p className="text-sm text-[#64748B]" role="status">
-        {towerStats.towers} saved tower records; occupancy reported for {towerStats.knownTowers}.
-        {' '}Occupancy rates use units with reported occupancy. Population estimates exclude unreported occupancy.
-        {selectedYear === 'All' && ' All Years totals combine yearly records; a tower recorded in multiple years is counted once per year, and population is summed across those records.'}
-        {towerStats.towers === 0 && ' No saved towers match this Data Year and city.'}
+      <p className="text-sm text-[#64748B]">
+        Occupancy and population estimates use records with reported occupancy.
+        {selectedYear === 'All' && ' All Years totals combine yearly records. A tower can appear once per year, and population is summed across those records.'}
       </p>
       </MobileSection>
 
@@ -186,6 +188,8 @@ export function StatisticsDashboard() {
           trendColor="blue"
         />
       </div>
+
+      <OccupancyCoverage stats={towerStats} city={selectedRegion} year={selectedYear} />
 
       <YearComparison stats={towerStats} previous={pastStats} previousYear={pastYear} pastYears={pastYears} onPastYearChange={setComparisonPastYear} year={comparisonYear} city={selectedRegion === 'All' ? 'All cities' : selectedRegion} />
 

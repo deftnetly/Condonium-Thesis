@@ -28,6 +28,8 @@ test('dashboard filters by record year and city and weights occupancy by unit ca
   const records = [tower('Makati', 2026, 100, 50), tower('Makati', 2026, 300, 300), tower('Makati', 2026, 200, null), tower('Manila', 2026, 100, 20), tower('Makati', 2025, 100, 10)];
   const stats = getDashboardStats(records, 2026, 'Makati');
   assert.equal(stats.towers, 3);
+  assert.equal(stats.knownTowers, 2);
+  assert.equal(stats.missingTowers, 1);
   assert.equal(stats.population, 1225);
   assert.equal(stats.occupancyRate, 87.5);
   assert.equal(stats.vacantUnits, 50);
@@ -42,11 +44,15 @@ test('unknown occupancy and absent years remain missing, while reported zero sta
   const stats = getDashboardStats(records, 2026, 'Manila');
   assert.equal(stats.population, null);
   assert.equal(stats.occupancyRate, null);
+  assert.equal(stats.knownTowers, 0);
+  assert.equal(stats.missingTowers, 1);
   assert.equal(stats.vacantUnits, 0);
   assert.equal(stats.history.find(row => row.year === '2025').population, null);
   const zero = getDashboardStats([tower('Manila', 2026, 100, 0)], 2026, 'All');
   assert.equal(zero.population, 0);
   assert.equal(zero.occupancyRate, 0);
+  assert.equal(zero.knownTowers, 1);
+  assert.equal(zero.missingTowers, 0);
 });
 test('annual change is computed from saved records and rounding matches tower rows', () => {
   const records = [tower('Makati', 2025, 100, 10), tower('Makati', 2026, 100, 20)];
@@ -58,6 +64,8 @@ test('All Years includes all saved years, respects the city filter, and has no a
   const records = [tower('Makati', 2020, 100, 50), tower('Makati', 2026, 200, 100), tower('Manila', 2026, 300, null)];
   const all = getDashboardStats(records, 'All', 'All');
   assert.equal(all.towers, 3);
+  assert.equal(all.knownTowers, 2);
+  assert.equal(all.missingTowers, 1);
   assert.equal(all.units, 600);
   assert.equal(all.population, 525);
   assert.equal(all.occupancyRate, 50);
@@ -67,6 +75,7 @@ test('All Years includes all saved years, respects the city filter, and has no a
   assert.equal(all.history.at(-1).year, '2026');
   assert.equal(getDashboardStats(records, 'All', 'Makati').towers, 2);
   assert.equal(getDashboardStats([], 'All', 'All').towers, 0);
+  assert.equal(getDashboardStats([], 'All', 'All').missingTowers, 0);
 });
 
 test('one city in All Years compares yearly population and averages in chronological order', () => {

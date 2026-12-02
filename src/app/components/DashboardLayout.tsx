@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router';
-import { AlertTriangle, LogOut, LayoutDashboard, Map, FileText, Users, Building, Database, Menu, X, ChevronRight } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
+import { AlertTriangle, LogOut, LayoutDashboard, Map, FileText, Users, Building, Database, Menu, X } from 'lucide-react';
+import { dashboardLink, dashboardSections } from '../data/dashboardNavigation';
 import { BrandMark } from './BrandMark';
 import { Button } from './ui/button';
 import {
@@ -18,12 +19,21 @@ import {
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
-  activeTab?: string;
-  onTabChange?: (tab: string) => void;
-  showTabs?: boolean;
+  activeTab: string;
 }
 
-export function DashboardLayout({ children, activeTab, onTabChange, showTabs }: DashboardLayoutProps) {
+const sectionIcons = {
+  dashboard: LayoutDashboard, regions: Map, 'tower-data': Database,
+  reports: FileText, towers: Building, users: Users,
+};
+
+const overviewActions = [
+  { id: 'tower-data', label: 'Find a tower', description: 'Search by name or address and filter by city or year.' },
+  { id: 'regions', label: 'Explore the city map', description: 'Select a city to see its occupancy and tower records.' },
+  { id: 'reports', label: 'Create a report', description: 'Preview and download occupancy data.' },
+] as const;
+
+export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -36,24 +46,16 @@ export function DashboardLayout({ children, activeTab, onTabChange, showTabs }: 
   const isAdmin = user?.role === 'admin';
   const initials = (user?.name ?? 'User').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
 
-  const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, show: true },
-    { id: 'regions', label: 'Regions', icon: Map, show: true },
-    { id: 'tower-data', label: 'Tower Data', icon: Database, show: !isAdmin },
-    { id: 'reports', label: 'Reports', icon: FileText, show: true },
-    { id: 'towers', label: 'Manage Towers', icon: Building, show: isAdmin },
-    { id: 'users', label: 'Manage Users', icon: Users, show: isAdmin },
-  ];
-
-  const handleNavClick = (id: string) => {
-    if (onTabChange) {
-      onTabChange(id);
-    }
-    setMobileOpen(false);
-  };
+  const navItems = dashboardSections.filter(section => !('admin' in section) || isAdmin);
+  const activeSection = navItems.find(item => item.id === activeTab);
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC]">
+    <div className="min-h-screen flex bg-[#F8FAFC]" onKeyDown={event => {
+      if (event.key === 'Escape' && mobileOpen) {
+        setMobileOpen(false);
+        document.getElementById('dashboard-menu-button')?.focus();
+      }
+    }}>
       {mobileOpen && <button type="button" aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm lg:hidden" />}
       {/* Sidebar */}
       <aside id="dashboard-navigation" className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-800 bg-[#0F172A] text-white transition-transform duration-200 motion-reduce:transition-none lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full invisible lg:visible'}`}>
@@ -62,7 +64,7 @@ export function DashboardLayout({ children, activeTab, onTabChange, showTabs }: 
           <div className="flex items-center gap-3">
             <BrandMark />
             <div>
-              <h1 className="text-sm font-semibold tracking-wide text-white">NCR Condominium</h1>
+              <p className="text-sm font-semibold tracking-wide text-white">NCR Condominium</p>
               <p className="mt-1 text-xs text-slate-400">Population &amp; Occupancy Monitor</p>
             </div>
           </div>
@@ -70,17 +72,16 @@ export function DashboardLayout({ children, activeTab, onTabChange, showTabs }: 
 
         {/* Navigation */}
         <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
-          <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Workspace</p>
-          {navItems.filter(item => item.show).map((item) => {
-            const Icon = item.icon;
+          <p className="px-3 pb-3 text-sm font-medium text-slate-400">Explore data</p>
+          {navItems.map((item) => {
+            const Icon = sectionIcons[item.id];
             const isActive = activeTab === item.id;
             return <div key={item.id}>
-              {item.id === 'towers' && <p className="px-3 pt-6 pb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Administration</p>}
-              {(
-              <button
-                type="button"
+              {item.id === 'towers' && <p className="px-3 pt-6 pb-3 text-sm font-medium text-slate-400">Administration</p>}
+              <Link
+                to={dashboardLink(item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                onClick={() => handleNavClick(item.id)}
+                onClick={() => setMobileOpen(false)}
                 className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
                   isActive
                     ? 'bg-blue-500/15 text-blue-200 ring-1 ring-inset ring-blue-400/20'
@@ -90,9 +91,7 @@ export function DashboardLayout({ children, activeTab, onTabChange, showTabs }: 
                 {isActive && <span className="absolute left-0 h-5 w-0.5 rounded-full bg-blue-400" />}
                 <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${isActive ? 'bg-blue-400/15 text-blue-300' : 'text-slate-400 group-hover:text-slate-200'}`}><Icon className="w-[18px] h-[18px]" strokeWidth={1.7} /></span>
                 <span className="flex-1 text-sm font-medium">{item.label}</span>
-                {isActive && <ChevronRight className="h-3.5 w-3.5 text-blue-400" />}
-              </button>
-              )}
+              </Link>
             </div>;
           })}
         </nav>
@@ -148,23 +147,43 @@ export function DashboardLayout({ children, activeTab, onTabChange, showTabs }: 
 
       {/* Main Content */}
       <div className="min-w-0 flex-1 lg:ml-64">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
-          <Button variant="ghost" size="icon" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} aria-controls="dashboard-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(open => !open)}>{mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</Button>
-          <span className="text-sm font-semibold text-slate-800">{navItems.find(item => item.id === activeTab)?.label ?? 'Condominium'}</span>
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur lg:hidden">
+          <div className="flex items-center gap-3 px-4 py-2">
+            <Button id="dashboard-menu-button" variant="ghost" size="icon" aria-label={mobileOpen ? 'Close menu' : 'Open menu'} aria-controls="dashboard-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(open => !open)}>{mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</Button>
+            <span className="text-sm font-semibold text-slate-800">{activeSection?.label}</span>
+          </div>
+          <nav aria-label="Explore data" className="grid grid-cols-4 border-t border-slate-100 px-1">
+            {navItems.filter(item => !('admin' in item)).map(item => {
+              const Icon = sectionIcons[item.id];
+              const current = item.id === activeTab;
+              return <Link key={item.id} to={dashboardLink(item.id)} aria-current={current ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1 border-b-2 px-1 text-center text-xs font-medium ${current ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600'}`}>
+                <Icon className="size-4" aria-hidden="true" />
+                <span>{item.label}</span>
+              </Link>;
+            })}
+          </nav>
         </header>
-        <main className="mobile-workspace min-w-0 p-4 sm:p-6 lg:p-8">
+        <main className="mobile-workspace mx-auto min-w-0 max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
           {children}
         </main>
-
-        {/* Footer Note */}
-        <footer className="hidden sm:block border-t border-[#E2E8F0] bg-white mt-12">
-          <div className="px-8 py-6">
-            <p className="text-sm text-[#64748B] text-center italic">
-              - ^^ - 
-            </p>
-          </div>
-        </footer>
       </div>
     </div>
+  );
+}
+
+export function OverviewActions() {
+  return (
+    <nav aria-label="Quick actions" className="grid gap-2 sm:grid-cols-3">
+      {overviewActions.map(action => {
+        const Icon = sectionIcons[action.id];
+        return <Link key={action.id} to={dashboardLink(action.id)} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600 sm:p-4">
+          <Icon aria-hidden="true" className="size-5 shrink-0 text-blue-700" />
+          <span>
+            <span className="block text-sm font-semibold text-slate-900">{action.label}</span>
+            <span className="mt-1 block text-sm text-slate-600">{action.description}</span>
+          </span>
+        </Link>;
+      })}
+    </nav>
   );
 }

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { dashboardLink } from '../data/dashboardNavigation';
 import { Building2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { REGIONS, type Region } from '../data/mockData';
@@ -112,9 +113,14 @@ const mapRegions: MapRegion[] = [
 
 export function NcrMap() {
   const { towers, loading, error } = useTowers();
-  const [selectedAreaId, setSelectedAreaId] = useState('Makati');
-  const selectedArea = mapRegions.find((area) => area.id === selectedAreaId) ?? mapRegions[0];
+  const [params, setParams] = useSearchParams();
+  const requestedCity = params.get('city') ?? 'Makati';
+  const selectedArea = mapRegions.find(area => area.id === requestedCity) ?? mapRegions[0];
+  const selectedAreaId = selectedArea.id;
   const selectedRegion = selectedArea.region;
+  const setSelectedAreaId = (city: string) => {
+    setParams({ view: 'regions', city }, { replace: true, preventScrollReset: true });
+  };
 
   if (loading) {
     return (
@@ -136,9 +142,9 @@ export function NcrMap() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">Explore cities</h2>
+        <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">City map</h1>
         <p className="text-sm text-[#64748B] mt-2">Choose a city to see its towers and population.</p>
-        <label className="mt-4 block space-y-2 text-sm font-medium sm:hidden">
+        <label className="mt-4 block max-w-xs space-y-2 text-sm font-medium">
           <span>City</span>
           <select className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3" value={selectedAreaId} onChange={event => setSelectedAreaId(event.target.value)}>
             {mapRegions.map(area => <option key={area.id} value={area.id}>{area.label}</option>)}
@@ -203,7 +209,12 @@ export function NcrMap() {
           </CardContent>
         </Card>
 
-        <RegionDetails region={selectedRegion} towers={towers} />
+        <div className="space-y-3">
+          {selectedRegion && <Link to={dashboardLink('tower-data', { city: selectedRegion })} className="inline-flex min-h-10 items-center rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800">
+            Browse towers in {selectedRegion}
+          </Link>}
+          <RegionDetails region={selectedRegion} towers={towers} />
+        </div>
       </div>
     </div>
   );

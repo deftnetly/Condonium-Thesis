@@ -15,23 +15,19 @@ import { TowerForm } from '../components/TowerForm';
 import { CityBadge } from '../components/CityBadge';
 import { towerErrorMessage } from '../data/towerValidation.mjs';
 import { getUsers } from '../data/userService';
+import { useDashboardSection } from '../data/dashboardNavigation';
+import { TowerData } from '../components/TowerData';
 
 export function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState('dashboard');
   return (
     <TowersProvider>
-      <AdminDashboardContent activeTab={activeTab} setActiveTab={setActiveTab} />
+      <AdminDashboardContent />
     </TowersProvider>
   );
 }
 
-function AdminDashboardContent({
-  activeTab,
-  setActiveTab
-}: {
-  activeTab: string;
-  setActiveTab: (tab: string) => void;
-}) {
+function AdminDashboardContent() {
+  const activeTab = useDashboardSection(true);
   const { towers, loading: towersLoading, error: towersError, addTower, updateTower, deleteTower } = useTowers();
   const [users, setUsers] = useState<User[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
@@ -101,9 +97,10 @@ function AdminDashboardContent({
   );
 
   return (
-    <DashboardLayout activeTab={activeTab} onTabChange={setActiveTab} showTabs>
+    <DashboardLayout activeTab={activeTab}>
       {activeTab === 'dashboard' && <StatisticsDashboard />}
       {activeTab === 'regions' && <NcrMap />}
+      {activeTab === 'tower-data' && <TowerData />}
       {activeTab === 'reports' && <ReportsPage role="admin" />}
 
       {activeTab === 'towers' && (

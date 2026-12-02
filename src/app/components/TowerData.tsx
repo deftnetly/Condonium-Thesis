@@ -1,29 +1,50 @@
 import { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router';
+import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Search, Building2, TrendingUp, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
-import { YEARS } from '../data/mockData';
+import { REGIONS } from '../data/mockData';
 import { useTowers } from '../context/TowersContext';
 import { CityBadge } from './CityBadge';
 
 type SortField = 'name' | 'region' | 'occupancy' | 'dataYear';
 type SortDirection = 'asc' | 'desc';
+const PAGE_SIZE = 20;
 
 export function TowerData() {
   const { towers, loading, error } = useTowers();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRegion, setSelectedRegion] = useState<string>('All');
-  const [selectedYear, setSelectedYear] = useState<string>('All');
+  const [params, setParams] = useSearchParams();
+  const searchQuery = params.get('q') ?? '';
+  const selectedRegion = REGIONS.find(city => city === params.get('city')) ?? 'All';
+  const years = useMemo(() => [...new Set(towers.map(tower => tower.dataYear))].sort((a, b) => b - a), [towers]);
+  const selectedYear = years.find(year => String(year) === params.get('year'))?.toString() ?? 'All';
+  const occupancyFilter = params.get('occupancy') === 'missing' ? 'missing' : 'All';
+  const hasFilters = Boolean(searchQuery || selectedRegion !== 'All' || selectedYear !== 'All' || occupancyFilter !== 'All');
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  const updateFilter = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (!value || value === 'All') next.delete(key);
+    else next.set(key, value);
+    setVisibleCount(PAGE_SIZE);
+    setParams(next, { replace: key === 'q', preventScrollReset: true });
+  };
+
+  const clearFilters = () => {
+    setVisibleCount(PAGE_SIZE);
+    setParams({ view: 'tower-data' }, { preventScrollReset: true });
+  };
 
   // Calculate estimated population (average 3.5 people per occupied unit)
   const towersWithPopulation = useMemo(() => towers.map(tower => ({
     ...tower,
     estimatedPopulation: tower.occupiedUnits === null ? null : Math.round(tower.occupiedUnits * 3.5),
-    occupancyRate: tower.occupiedUnits === null ? null : ((tower.occupiedUnits / tower.units) * 100).toFixed(1)
+    occupancyRate: tower.occupiedUnits === null || tower.units <= 0 ? null : ((tower.occupiedUnits / tower.units) * 100).toFixed(1)
   })), [towers]);
 
   // Filter and sort towers
@@ -31,9 +52,10 @@ export function TowerData() {
     let result = [...towersWithPopulation];
 
     // Filter by search query
-    if (searchQuery) {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (query) {
       result = result.filter(tower =>
-        tower.name.toLowerCase().includes(searchQuery.toLowerCase())
+        tower.name.toLocaleLowerCase().includes(query) || tower.address?.toLocaleLowerCase().includes(query)
       );
     }
 
@@ -45,6 +67,10 @@ export function TowerData() {
     // Filter by year
     if (selectedYear !== 'All') {
       result = result.filter(tower => tower.dataYear.toString() === selectedYear);
+    }
+
+    if (occupancyFilter === 'missing') {
+      result = result.filter(tower => tower.occupiedUnits === null);
     }
 
     // Sort
@@ -79,7 +105,7 @@ export function TowerData() {
     });
 
     return result;
-  }, [towersWithPopulation, searchQuery, selectedRegion, selectedYear, sortField, sortDirection]);
+  }, [towersWithPopulation, searchQuery, selectedRegion, selectedYear, occupancyFilter, sortField, sortDirection]);
 
   // Calculate summary statistics
   const totalTowers = filteredTowers.length;
@@ -89,6 +115,7 @@ export function TowerData() {
     : 'Not reported';
 
   const handleSort = (field: SortField) => {
+    setVisibleCount(PAGE_SIZE);
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
@@ -125,9 +152,54 @@ export function TowerData() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h2 className="text-3xl font-bold text-[#0F172A]">Tower Data</h2>
-        <p className="text-[#64748B] mt-2">Browse condominium tower information across NCR regions</p>
+        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Tower directory</h1>
+        <p className="mt-2 text-slate-600">Find condominium records by tower name, address, city, or data year.</p>
       </div>
+
+      <Card className="border-slate-200 shadow-sm">
+        <CardContent className="space-y-3 p-4 sm:p-5">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]">
+            <label className="grid gap-1.5 text-sm font-medium text-slate-800">
+              Tower name or address
+              <span className="relative">
+                <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+                <Input type="search" placeholder="Search towers" value={searchQuery} onChange={event => updateFilter('q', event.target.value)} className="h-10 pl-9" />
+              </span>
+            </label>
+            <div className="grid gap-1.5">
+              <label htmlFor="tower-city" className="text-sm font-medium text-slate-800">City</label>
+              <Select value={selectedRegion} onValueChange={value => updateFilter('city', value)}>
+                <SelectTrigger id="tower-city" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All cities</SelectItem>
+                  {REGIONS.map(city => <SelectItem key={city} value={city}>{city}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <label htmlFor="tower-year" className="text-sm font-medium text-slate-800">Data year</label>
+              <Select value={selectedYear} onValueChange={value => updateFilter('year', value)}>
+                <SelectTrigger id="tower-year" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All years</SelectItem>
+                  {years.map(year => <SelectItem key={year} value={String(year)}>{year}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-1.5">
+              <label htmlFor="tower-occupancy" className="text-sm font-medium text-slate-800">Occupancy data</label>
+              <Select value={occupancyFilter} onValueChange={value => updateFilter('occupancy', value)}>
+                <SelectTrigger id="tower-occupancy" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All records</SelectItem>
+                  <SelectItem value="missing">Not reported</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          {hasFilters && <Button variant="ghost" size="sm" onClick={clearFilters}>Clear filters</Button>}
+        </CardContent>
+      </Card>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -135,7 +207,7 @@ export function TowerData() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-[#64748B] mb-1">Total Towers</p>
+                <p className="text-sm text-[#64748B] mb-1">Matching tower records</p>
                 <p className="text-3xl font-bold text-[#0F172A]">{totalTowers}</p>
               </div>
               <div className="w-14 h-14 bg-blue-50 rounded-xl flex items-center justify-center">
@@ -149,7 +221,7 @@ export function TowerData() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-[#64748B] mb-1">Average Occupancy</p>
+                <p className="text-sm text-[#64748B] mb-1">Average occupancy per tower</p>
                 <p className="text-3xl font-bold text-[#0F172A]">{averageOccupancy === 'Not reported' ? averageOccupancy : `${averageOccupancy}%`}</p>
               </div>
               <div className="w-14 h-14 bg-green-50 rounded-xl flex items-center justify-center">
@@ -160,76 +232,22 @@ export function TowerData() {
         </Card>
       </div>
 
-      {/* Filters */}
-      <Card className="border-[#E2E8F0] shadow-sm">
-        <CardContent className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Search */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]" />
-              <Input
-                placeholder="Search tower name..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 border-[#E2E8F0] focus:ring-[#2563EB]"
-              />
-            </div>
-
-            {/* Region Filter */}
-            <div>
-              <Select value={selectedRegion} onValueChange={setSelectedRegion}>
-                <SelectTrigger className="border-[#E2E8F0] focus:ring-[#2563EB]">
-                  <SelectValue placeholder="Filter by Region" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="All">All Regions</SelectItem>
-                  <SelectItem value="Makati">Makati City</SelectItem>
-                  <SelectItem value="Taguig">Taguig City</SelectItem>
-                  <SelectItem value="Quezon City">Quezon City</SelectItem>
-                  <SelectItem value="Manila">Manila City</SelectItem>
-                  <SelectItem value="Pasig">Pasig City</SelectItem>
-                  <SelectItem value="Mandaluyong">Mandaluyong City</SelectItem>
-                  <SelectItem value="Pasay">Pasay City</SelectItem>
-                  <SelectItem value="Parañaque">Paranaque</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Year Filter */}
-            <div>
-              <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="border-[#E2E8F0] focus:ring-[#2563EB]">
-                  <SelectValue placeholder="Filter by Year" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="All">All Years</SelectItem>
-                  {YEARS.map(year => (
-                    <SelectItem key={year} value={year.toString()}>
-                      {year}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Table */}
       <Card className="border-[#E2E8F0] shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg">Tower Information</CardTitle>
+          <CardTitle className="text-lg">Tower records</CardTitle>
+          <p role="status" className="text-sm text-slate-600">Showing {Math.min(visibleCount, totalTowers)} of {totalTowers} records</p>
         </CardHeader>
         <CardContent>
           {filteredTowers.length === 0 ? (
             <div className="text-center py-16">
               <Building2 className="w-16 h-16 text-[#CBD5E1] mx-auto mb-4" />
-              <p className="text-lg font-medium text-[#64748B]">No tower data available</p>
-              <p className="text-sm text-[#94A3B8] mt-2">Try adjusting your search or filter criteria</p>
+              <p className="text-lg font-medium text-[#64748B]">No matching tower records</p>
+              <p className="text-sm text-[#94A3B8] mt-2">Try a different search or clear your filters.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="mobile-records">
                 <TableHeader>
                   <TableRow className="hover:bg-transparent border-[#E2E8F0]">
                     <TableHead
@@ -246,7 +264,7 @@ export function TowerData() {
                       onClick={() => handleSort('region')}
                     >
                       <div className="flex items-center">
-                        Region
+                        City
                         <SortIcon field="region" />
                       </div>
                     </TableHead>
@@ -275,20 +293,20 @@ export function TowerData() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredTowers.map((tower) => (
+                  {filteredTowers.slice(0, visibleCount).map((tower) => (
                     <TableRow
                       key={tower.id}
                       className="hover:bg-[#F8FAFC] transition-colors border-[#E2E8F0]"
                     >
-                      <TableCell className="font-medium text-[#0F172A]">{tower.name}</TableCell>
-                      <TableCell><CityBadge city={tower.region} /></TableCell>
-                      <TableCell className="text-[#64748B]">{tower.address}</TableCell>
-                      <TableCell className="text-center text-[#64748B]">{tower.floors}</TableCell>
-                      <TableCell className="text-center text-[#64748B]">{tower.units}</TableCell>
-                      <TableCell className="text-center text-[#64748B]">
+                      <TableCell data-label="Tower" className="font-medium text-[#0F172A]">{tower.name}</TableCell>
+                      <TableCell data-label="City"><CityBadge city={tower.region} /></TableCell>
+                      <TableCell data-label="Address" className="text-[#64748B]">{tower.address}</TableCell>
+                      <TableCell data-label="Floors" className="text-center text-[#64748B]">{tower.floors}</TableCell>
+                      <TableCell data-label="Total units" className="text-center text-[#64748B]">{tower.units}</TableCell>
+                      <TableCell data-label="Estimated population" className="text-center text-[#64748B]">
                         {tower.estimatedPopulation?.toLocaleString() ?? 'Not reported'}
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell data-label="Occupancy" className="text-center">
                         <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
                           tower.occupancyRate === null
                             ? 'bg-gray-100 text-gray-700'
@@ -301,13 +319,14 @@ export function TowerData() {
                           {tower.occupancyRate === null ? 'Not reported' : `${tower.occupancyRate}%`}
                         </span>
                       </TableCell>
-                      <TableCell className="text-center text-[#64748B]">{tower.dataYear}</TableCell>
+                      <TableCell data-label="Data year" className="text-center text-[#64748B]">{tower.dataYear}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </div>
           )}
+          {visibleCount < totalTowers && <Button variant="outline" className="mt-4" onClick={() => setVisibleCount(count => count + PAGE_SIZE)}>Show more records</Button>}
         </CardContent>
       </Card>
     </div>

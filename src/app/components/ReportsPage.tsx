@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { MobileSection } from './MobileSection';
+import { OccupancyCoverage } from './OccupancyCoverage';
 import { CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Download, FileSpreadsheet, FileText, Printer, TrendingUp, Users, Building2, Percent, SlidersHorizontal } from 'lucide-react';
+import { Download, Printer, TrendingUp, Users, Building2, Percent, SlidersHorizontal } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -114,6 +115,8 @@ export function ReportsPage({ role }: ReportsPageProps) {
       generatedAt,
       totalPopulation,
       totalTowers,
+      reportedTowers: towerStats.knownTowers,
+      missingTowers: towerStats.missingTowers,
       averageOccupancy,
       topRegion: topRegion ? displayRegion(topRegion.region) : 'None',
       displayedRegions,
@@ -141,23 +144,15 @@ export function ReportsPage({ role }: ReportsPageProps) {
     <div className="min-w-0 space-y-4 sm:space-y-6 [&_[data-slot=card]]:min-w-0">
       <div className="flex flex-col gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white p-4 text-slate-900 sm:gap-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-blue-600">NCR Condominium Monitor</p><h2 className="text-2xl font-semibold tracking-tight">Reports &amp; insights</h2>
+          <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
           <p className="text-sm text-slate-500 mt-2 max-w-lg">
             {role === 'admin'
-              ? 'Generate complete NCR condominium reports from current tower data'
-              : 'View and export public NCR condominium summaries from current tower data'}
+              ? 'Customize and export reports using saved condominium records.'
+              : 'Customize and export summaries using saved condominium records.'}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2 print:hidden">
-          <Button size="sm" variant="outline" className="gap-2 border-blue-200 bg-white text-blue-700 hover:bg-blue-50 hover:text-blue-800" onClick={() => handleExport('pdf')}>
-            <FileText className="h-4 w-4" />
-            PDF
-          </Button>
-          <Button size="sm" variant="outline" className="gap-2 border-blue-200 bg-white text-blue-700 hover:bg-blue-50 hover:text-blue-800" onClick={() => handleExport('excel')}>
-            <FileSpreadsheet className="h-4 w-4" />
-            Excel
-          </Button>
           <Button size="sm" variant="outline" className="gap-2 border-blue-200 bg-white text-blue-700 hover:bg-blue-50 hover:text-blue-800" onClick={() => window.print()}>
             <Printer className="h-4 w-4" />
             Print
@@ -201,7 +196,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
       </MobileSection>
 
       <MobileSection summary="About these estimates">
-      <p className="text-xs leading-relaxed text-slate-500">Occupancy reported for {towerStats.knownTowers} of {totalTowers} records. Population uses 3.5 people per occupied unit; unreported occupancy is excluded.{selectedYear === 'All' && ' All Years combines annual records, including towers recorded in multiple years.'}</p>
+      <p className="text-sm leading-relaxed text-slate-600">Population is estimated at 3.5 people per occupied unit. Occupancy and population estimates use records with reported occupancy.{selectedYear === 'All' && ' All Years combines annual records, including towers recorded in multiple years.'}</p>
       </MobileSection>
 
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
@@ -210,6 +205,8 @@ export function ReportsPage({ role }: ReportsPageProps) {
         <ReportStat title="Occupancy Rate" value={averageOccupancy === null ? 'Not reported' : `${averageOccupancy.toFixed(1)}%`} icon={Percent} />
         <ReportStat title="Top Region" value={topRegion ? displayRegion(topRegion.region) : 'None'} icon={TrendingUp} />
       </div>
+
+      <OccupancyCoverage stats={towerStats} city={selectedRegion} year={selectedYear} />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <RegionComparisonCard
@@ -415,6 +412,8 @@ function buildExportReport({
   generatedAt,
   totalPopulation,
   totalTowers,
+  reportedTowers,
+  missingTowers,
   averageOccupancy,
   topRegion,
   displayedRegions,
@@ -429,6 +428,8 @@ function buildExportReport({
   generatedAt: string;
   totalPopulation: number | null;
   totalTowers: number;
+  reportedTowers: number;
+  missingTowers: number;
   averageOccupancy: number | null;
   topRegion: string;
   displayedRegions: Array<{ region: Region; population: number; towers: number; occupancyRate: number; unitsWithOccupancy: number }>;
@@ -492,6 +493,8 @@ function buildExportReport({
     summary: [
       ['Estimated Population', totalPopulation?.toLocaleString() ?? 'Not reported'],
       ['Tower Records', totalTowers.toLocaleString()],
+      ['Records Reporting Occupancy', reportedTowers.toLocaleString()],
+      ['Records Missing Occupancy', missingTowers.toLocaleString()],
       ['Occupancy Rate', averageOccupancy === null ? 'Not reported' : `${averageOccupancy.toFixed(1)}%`],
       ['Top Region', topRegion]
     ],
