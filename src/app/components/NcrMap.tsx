@@ -240,9 +240,11 @@ export function NcrMap() {
                       role="button" tabIndex={0} aria-label={`Show ${tower.name}`} aria-pressed={selected}
                       onClick={select} onKeyDown={event => activateMapControl(event, select)}>
                       <title>{tower.name}</title>
-                      <circle r={zoomLayout.hitRadius} fill="transparent" />
-                      <circle r={zoomLayout.radius} vectorEffect="non-scaling-stroke"
-                        className={`stroke-white stroke-2 transition-colors group-hover:fill-blue-600 group-focus-visible:stroke-blue-200 group-focus-visible:stroke-[5] ${selected ? 'fill-blue-600' : 'fill-slate-900'}`} />
+                      <circle r={zoomLayout.hitRadius} vectorEffect="non-scaling-stroke"
+                        className={`stroke-2 transition-colors group-hover:fill-white group-focus-visible:stroke-blue-900 ${selected ? 'fill-blue-100 stroke-blue-700' : 'fill-white/80 stroke-transparent'}`} />
+                      <text aria-hidden="true" textAnchor="middle" dominantBaseline="central" fontSize={zoomLayout.iconSize}
+                        fontFamily="'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', emoji"
+                        className="pointer-events-none select-none">🏢</text>
                     </g>
                   );
                 })}

@@ -23,7 +23,7 @@ export function getCityBuildings(towers: Tower[], region: Region) {
 
 export function getCityMapLayout(bounds: ViewBox, count: number, contains: (point: Point) => boolean) {
   if (bounds.width <= 0 || bounds.height <= 0) {
-    return { view: ncrOverview, markers: [], radius: 0, hitRadius: 0, scale: 1 };
+    return { view: ncrOverview, markers: [], iconSize: 0, hitRadius: 0, scale: 1 };
   }
 
   const padding = 26;
@@ -58,7 +58,7 @@ export function getCityMapLayout(bounds: ViewBox, count: number, contains: (poin
 
   const visibleCount = Math.min(count, points.length);
   const markers = Array.from({ length: visibleCount }, (_, index) => points[Math.floor((index + 0.5) * points.length / visibleCount)]);
-  return { view, markers, radius: Math.min(6.5 / scale, spacing * 0.28), hitRadius: spacing * 0.46, scale };
+  return { view, markers, iconSize: Math.min(19 / scale, spacing * 0.72), hitRadius: spacing * 0.46, scale };
 }
 
 export function formatMapViewBox({ x, y, width, height }: ViewBox) {
