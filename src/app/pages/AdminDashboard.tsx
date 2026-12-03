@@ -18,6 +18,7 @@ import { getUsers } from '../data/userService';
 import { useDashboardSection } from '../data/dashboardNavigation';
 import { TowerData } from '../components/TowerData';
 import { UserPasswordResetButton } from '../components/UserPasswordResetButton';
+import { TowerSuggestionsPage } from '../components/TowerSuggestionsPage';
 
 export function AdminDashboard() {
   return (
@@ -28,7 +29,7 @@ export function AdminDashboard() {
 }
 
 function AdminDashboardContent() {
-  const activeTab = useDashboardSection(true);
+  const activeTab = useDashboardSection('admin');
   const { towers, loading: towersLoading, error: towersError, addTower, updateTower, deleteTower } = useTowers();
   const [users, setUsers] = useState<User[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
@@ -100,6 +101,7 @@ function AdminDashboardContent() {
       {activeTab === 'regions' && <NcrMap />}
       {activeTab === 'tower-data' && <TowerData />}
       {activeTab === 'reports' && <ReportsPage role="admin" />}
+      {activeTab === 'review-suggestions' && <TowerSuggestionsPage canReview />}
 
       {activeTab === 'towers' && (
         <div className="space-y-6">

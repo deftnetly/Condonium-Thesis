@@ -5,16 +5,17 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
-import { Search, Building2, TrendingUp, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
-import { REGIONS } from '../data/mockData';
+import { Search, Building2, TrendingUp, ArrowUpDown, ArrowUp, ArrowDown, MessageSquarePlus } from 'lucide-react';
+import { REGIONS, type Tower } from '../data/mockData';
 import { useTowers } from '../context/TowersContext';
 import { CityBadge } from './CityBadge';
+import { TowerSuggestionDialog } from './TowerSuggestionDialog';
 
 type SortField = 'name' | 'region' | 'occupancy' | 'dataYear';
 type SortDirection = 'asc' | 'desc';
 const PAGE_SIZE = 20;
 
-export function TowerData() {
+export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
   const { towers, loading, error } = useTowers();
   const [params, setParams] = useSearchParams();
   const searchQuery = params.get('q') ?? '';
@@ -26,6 +27,7 @@ export function TowerData() {
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [suggesting, setSuggesting] = useState<Tower | null>(null);
 
   const updateFilter = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -290,6 +292,7 @@ export function TowerData() {
                         <SortIcon field="dataYear" />
                       </div>
                     </TableHead>
+                    {canSuggest && <TableHead>Actions</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -320,6 +323,13 @@ export function TowerData() {
                         </span>
                       </TableCell>
                       <TableCell data-label="Data year" className="text-center text-[#64748B]">{tower.dataYear}</TableCell>
+                      {canSuggest && (
+                        <TableCell data-label="Actions">
+                          <Button variant="outline" size="sm" aria-label={`Suggest an update for ${tower.name}, ${tower.dataYear}`} onClick={() => setSuggesting(tower)}>
+                            <MessageSquarePlus aria-hidden="true" className="size-4" /> Suggest update
+                          </Button>
+                        </TableCell>
+                      )}
                     </TableRow>
                   ))}
                 </TableBody>
@@ -329,6 +339,7 @@ export function TowerData() {
           {visibleCount < totalTowers && <Button variant="outline" className="mt-4" onClick={() => setVisibleCount(count => count + PAGE_SIZE)}>Show more records</Button>}
         </CardContent>
       </Card>
+      {suggesting && <TowerSuggestionDialog tower={suggesting} onClose={() => setSuggesting(null)} />}
     </div>
   );
 }

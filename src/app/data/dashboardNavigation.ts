@@ -5,9 +5,15 @@ export const dashboardSections = [
   { id: 'regions', label: 'City Map' },
   { id: 'tower-data', label: 'Tower Directory' },
   { id: 'reports', label: 'Reports' },
-  { id: 'towers', label: 'Manage Towers', admin: true },
-  { id: 'users', label: 'Manage Users', admin: true },
+  { id: 'my-submissions', label: 'My Submissions', role: 'customer' },
+  { id: 'towers', label: 'Manage Towers', role: 'admin' },
+  { id: 'users', label: 'Manage Users', role: 'admin' },
+  { id: 'review-suggestions', label: 'Review Suggestions', role: 'admin' },
 ] as const;
+
+export function sectionsForRole(role: 'admin' | 'customer') {
+  return dashboardSections.filter(section => !('role' in section) || section.role === role);
+}
 
 export function dashboardLink(section: string, filters?: Record<string, string>) {
   const params = new URLSearchParams(filters);
@@ -16,9 +22,7 @@ export function dashboardLink(section: string, filters?: Record<string, string>)
   return query ? `/dashboard?${query}` : '/dashboard';
 }
 
-export function useDashboardSection(isAdmin = false) {
+export function useDashboardSection(role: 'admin' | 'customer' = 'customer') {
   const [params] = useSearchParams();
-  return dashboardSections.find(section =>
-    section.id === params.get('view') && (!('admin' in section) || isAdmin)
-  )?.id ?? 'dashboard';
+  return sectionsForRole(role).find(section => section.id === params.get('view'))?.id ?? 'dashboard';
 }

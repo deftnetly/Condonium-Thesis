@@ -1,3 +1,6 @@
+export type TowerSuggestionField = 'address' | 'floors' | 'units' | 'occupied_units';
+export type TowerSuggestionStatus = 'pending' | 'approved' | 'rejected';
+
 export type Database = {
   public: {
     Tables: {
@@ -58,6 +61,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      tower_suggestions: {
+        Row: {
+          id: string;
+          tower_id: string | null;
+          submitted_by: string | null;
+          tower_name: string;
+          data_year: number;
+          field: TowerSuggestionField;
+          original_value: string | null;
+          proposed_value: string;
+          reason: string;
+          source_url: string | null;
+          status: TowerSuggestionStatus;
+          review_note: string | null;
+          reviewed_by: string | null;
+          created_at: string;
+          reviewed_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       yearly_region_stats: {
         Row: {
           id: string;
@@ -93,6 +118,26 @@ export type Database = {
         Returns: (Database['public']['Tables']['profiles']['Row'] & {
           email: string | null;
         })[];
+      };
+      submit_tower_suggestion: {
+        Args: {
+          p_tower_id: string;
+          p_data_year: number;
+          p_field: TowerSuggestionField;
+          p_original_value: string | null;
+          p_proposed_value: string;
+          p_reason: string;
+          p_source_url: string | null;
+        };
+        Returns: string;
+      };
+      review_tower_suggestion: {
+        Args: {
+          p_suggestion_id: string;
+          p_decision: Exclude<TowerSuggestionStatus, 'pending'>;
+          p_note: string | null;
+        };
+        Returns: undefined;
       };
     };
     Enums: Record<string, never>;

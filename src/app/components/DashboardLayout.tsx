@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate } from 'react-router';
-import { AlertTriangle, LogOut, LayoutDashboard, Map, FileText, Users, Building, Database, Menu, X } from 'lucide-react';
-import { dashboardLink, dashboardSections } from '../data/dashboardNavigation';
+import { AlertTriangle, LogOut, LayoutDashboard, Map, FileText, Users, Building, Database, Menu, X, Inbox, ClipboardCheck } from 'lucide-react';
+import { dashboardLink, sectionsForRole } from '../data/dashboardNavigation';
 import { BrandMark } from './BrandMark';
 import { Button } from './ui/button';
 import {
@@ -25,6 +25,7 @@ interface DashboardLayoutProps {
 const sectionIcons = {
   dashboard: LayoutDashboard, regions: Map, 'tower-data': Database,
   reports: FileText, towers: Building, users: Users,
+  'my-submissions': Inbox, 'review-suggestions': ClipboardCheck,
 };
 
 const overviewActions = [
@@ -46,7 +47,7 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
   const isAdmin = user?.role === 'admin';
   const initials = (user?.name ?? 'User').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
 
-  const navItems = dashboardSections.filter(section => !('admin' in section) || isAdmin);
+  const navItems = sectionsForRole(user?.role ?? 'customer');
   const activeSection = navItems.find(item => item.id === activeTab);
 
   return (
@@ -153,7 +154,7 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
             <span className="text-sm font-semibold text-slate-800">{activeSection?.label}</span>
           </div>
           <nav aria-label="Explore data" className="grid grid-cols-4 border-t border-slate-100 px-1">
-            {navItems.filter(item => !('admin' in item)).map(item => {
+            {navItems.filter(item => !('role' in item)).map(item => {
               const Icon = sectionIcons[item.id];
               const current = item.id === activeTab;
               return <Link key={item.id} to={dashboardLink(item.id)} aria-current={current ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1 border-b-2 px-1 text-center text-xs font-medium ${current ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600'}`}>

@@ -5,6 +5,7 @@ import { ReportsPage } from '../components/ReportsPage';
 import { StatisticsDashboard } from '../components/StatisticsDashboard';
 import { TowerData } from '../components/TowerData';
 import { TowersProvider } from '../context/TowersContext';
+import { TowerSuggestionsPage } from '../components/TowerSuggestionsPage';
 
 export function CustomerDashboard() {
   const activeTab = useDashboardSection();
@@ -15,8 +16,9 @@ export function CustomerDashboard() {
         <div className="space-y-6">
           {activeTab === 'dashboard' && <StatisticsDashboard />}
           {activeTab === 'regions' && <NcrMap />}
-          {activeTab === 'tower-data' && <TowerData />}
+          {activeTab === 'tower-data' && <TowerData canSuggest />}
           {activeTab === 'reports' && <ReportsPage role="customer" />}
+          {activeTab === 'my-submissions' && <TowerSuggestionsPage />}
         </div>
       </TowersProvider>
     </DashboardLayout>
