@@ -1,33 +1,25 @@
 import { supabase, supabaseConfigError } from '../lib/supabase';
 import type { User } from './mockData';
 
-type ProfileRow = {
-  id: string;
-  name: string;
-  role: 'admin' | 'customer';
-  created_at: string;
-};
-
 export async function getUsers(): Promise<User[]> {
   if (!supabase) {
     throw new Error(supabaseConfigError ?? 'Supabase is not configured.');
   }
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, name, role, created_at')
-    .order('created_at', { ascending: false });
+  const { data, error } = await supabase.rpc('admin_list_users');
 
   if (error) {
-    throw error;
+    if (error.code === 'PGRST202') {
+      throw new Error('Run supabase/admin_profile_access.sql in the Supabase SQL Editor to set up User Management.');
+    }
+    throw new Error(error.message);
   }
 
-  return ((data ?? []) as ProfileRow[]).map((profile) => ({
+  return (data ?? []).map((profile) => ({
     id: profile.id,
     name: profile.name,
     role: profile.role,
     createdAt: profile.created_at,
-    // Auth email addresses are intentionally not exposed by Supabase's client API.
-    email: 'Not available'
+    email: profile.email,
   }));
 }

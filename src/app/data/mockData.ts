@@ -173,7 +173,7 @@ export interface Tower {
 
 export interface User {
   id: string;
-  email: string;
+  email: string | null;
   name: string;
   role: 'admin' | 'customer';
   createdAt: string;

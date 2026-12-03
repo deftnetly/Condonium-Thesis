@@ -91,9 +91,10 @@ function AdminDashboardContent() {
 
   useEffect(() => { setTowerLimit(12); }, [towerSearch, towerCity, towerYear]);
 
+  const userQuery = userSearch.trim().toLowerCase();
   const filteredUsers = users.filter(u =>
-    u.name.toLowerCase().includes(userSearch.toLowerCase()) ||
-    u.email.toLowerCase().includes(userSearch.toLowerCase())
+    u.name.toLowerCase().includes(userQuery) ||
+    u.email?.toLowerCase().includes(userQuery)
   );
 
   return (
@@ -265,7 +266,7 @@ function AdminDashboardContent() {
                   {filteredUsers.map(user => (
                     <TableRow key={user.id}>
                       <TableCell data-label="Name" className="font-medium">{user.name}</TableCell>
-                      <TableCell data-label="Email">{user.email}</TableCell>
+                      <TableCell data-label="Email">{user.email ?? 'Not available'}</TableCell>
                       <TableCell data-label="Role">
                         <span className={`px-2 py-1 rounded text-xs font-medium ${
                           user.role === 'admin' 
@@ -282,6 +283,7 @@ function AdminDashboardContent() {
                             variant="outline" 
                             size="sm"
                             onClick={() => handleResetPassword(user)}
+                            disabled={!user.email}
                           >
                             <Key className="w-4 h-4" /><span className="sm:hidden">Reset password</span>
                           </Button>

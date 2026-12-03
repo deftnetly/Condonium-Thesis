@@ -87,7 +87,14 @@ export type Database = {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      admin_list_users: {
+        Args: never;
+        Returns: (Database['public']['Tables']['profiles']['Row'] & {
+          email: string | null;
+        })[];
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
