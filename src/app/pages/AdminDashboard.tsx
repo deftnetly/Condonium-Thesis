@@ -8,7 +8,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
-import { Plus, Edit, Trash2, Search, Building2 } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Building2, ExternalLink } from 'lucide-react';
 import { TowersProvider, useTowers } from '../context/TowersContext';
 import { REGIONS, type Tower, type User } from '../data/mockData';
 import { TowerForm } from '../components/TowerForm';
@@ -179,7 +179,7 @@ function AdminDashboardContent() {
                     <TableRow key={tower.id} className={index >= towerLimit ? 'hidden sm:table-row' : undefined}>
                       <TableCell data-label="Name" className="font-medium">{tower.name}</TableCell>
                       <TableCell data-label="City"><CityBadge city={tower.region} /></TableCell>
-                      <TableCell data-label="Address">{tower.address}</TableCell>
+                      <TableCell data-label="Address"><TowerAddressLink tower={tower} /></TableCell>
                       <TableCell data-label="Floors">{tower.floors}</TableCell>
                       <TableCell data-label="Units">{tower.units.toLocaleString()}</TableCell>
                       <TableCell data-label="Data year">{tower.dataYear}</TableCell>
@@ -330,5 +330,24 @@ function AdminDashboardContent() {
         </DialogContent>
       </Dialog>
     </DashboardLayout>
+  );
+}
+
+function TowerAddressLink({ tower }: { tower: Tower }) {
+  const address = tower.address?.trim();
+  const query = [tower.name, address, tower.region, 'Philippines'].filter(Boolean).join(', ');
+  const params = new URLSearchParams({ api: '1', query });
+
+  return (
+    <a
+      href={`https://www.google.com/maps/search/?${params}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex max-w-full items-baseline gap-1.5 rounded-sm text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+    >
+      <span className="min-w-0 break-words">{address || 'Find on map'}</span>
+      <ExternalLink aria-hidden="true" className="relative top-0.5 size-3 shrink-0" />
+      <span className="sr-only"> (open {tower.name} in Google Maps in a new tab)</span>
+    </a>
   );
 }
