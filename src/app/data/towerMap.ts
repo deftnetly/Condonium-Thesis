@@ -1,4 +1,4 @@
-import type { Region, Tower } from './mockData';
+import type { Tower } from './mockData';
 
 type Point = { x: number; y: number };
 type ViewBox = Point & { width: number; height: number };
@@ -10,10 +10,9 @@ export function towerMapsUrl(tower: Pick<Tower, 'name' | 'address' | 'region'>) 
   return `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query })}`;
 }
 
-export function getCityBuildings(towers: Tower[], region: Region) {
+export function getCityBuildings(towers: Tower[]) {
   const buildings = new Map<string, Tower>();
   for (const tower of towers) {
-    if (tower.region !== region) continue;
     const key = tower.name.trim().toLowerCase().replace(/\s+/g, ' ');
     const current = buildings.get(key);
     if (!current || tower.dataYear > current.dataYear) buildings.set(key, tower);

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { dashboardLink } from '../data/dashboardNavigation';
+import { getDashboardStats } from '../data/dashboardStats';
 import { Building2, ExternalLink, Minimize2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -117,35 +118,42 @@ const mapRegions: MapRegion[] = [
 export function NcrMap() {
   const { towers, loading, error } = useTowers();
   const [params, setParams] = useSearchParams();
-  const requestedCity = params.get('city') ?? 'Makati';
-  const selectedArea = mapRegions.find(area => area.id === requestedCity) ?? mapRegions[0];
-  const selectedAreaId = selectedArea.id;
-  const selectedRegion = selectedArea.region;
-  const isZoomed = params.get('zoom') === 'city';
+  const requestedCity = params.get('city');
+  const selectedArea = mapRegions.find(area => area.id === requestedCity || area.region === requestedCity);
+  const selectedAreaId = selectedArea?.id ?? 'All';
+  const selectedRegion = selectedArea?.region ?? 'All';
+  const zoomedArea = params.get('zoom') === 'city' ? selectedArea : undefined;
+  const years = useMemo(() => [...new Set(towers.map(tower => tower.dataYear))].sort((a, b) => b - a), [towers]);
+  const year = years.find(value => String(value) === params.get('year')) ?? 'All';
+  const stats = useMemo(() => getDashboardStats(towers, year, selectedRegion), [towers, year, selectedRegion]);
   const selectedPath = useRef<SVGPathElement>(null);
   const [layout, setLayout] = useState<(ReturnType<typeof getCityMapLayout> & { city: string }) | null>(null);
   const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(null);
-  const buildings = useMemo(() => getCityBuildings(towers, selectedRegion), [towers, selectedRegion]);
-  const zoomLayout = isZoomed && layout?.city === selectedAreaId ? layout : null;
+  const buildings = useMemo(() => zoomedArea ? getCityBuildings(stats.records) : [], [stats.records, zoomedArea]);
+  const zoomLayout = zoomedArea && layout?.city === zoomedArea.id ? layout : null;
   const selectedBuilding = zoomLayout ? buildings.find(tower => tower.id === selectedBuildingId) : undefined;
 
   useLayoutEffect(() => {
     const path = selectedPath.current;
-    if (!isZoomed || !path) return;
+    if (!zoomedArea || !path) return;
     const bounds = path.getBBox();
-    setLayout({ ...getCityMapLayout(bounds, buildings.length, point => path.isPointInFill(point)), city: selectedAreaId });
-  }, [isZoomed, selectedAreaId, buildings.length, loading, error]);
+    setLayout({ ...getCityMapLayout(bounds, buildings.length, point => path.isPointInFill(point)), city: zoomedArea.id });
+  }, [zoomedArea, buildings.length, loading, error]);
 
-  const selectCity = (city: string, zoom: boolean) => {
+  const updateFilters = (changes: Record<string, string | null>) => {
     setSelectedBuildingId(null);
     const next = new URLSearchParams(params);
-    next.set('city', city);
-    if (zoom) next.set('zoom', 'city');
-    else next.delete('zoom');
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null) next.delete(key);
+      else next.set(key, value);
+    }
     setParams(next, { replace: true, preventScrollReset: true });
   };
 
-  const toggleCity = (city: string) => selectCity(city, !isZoomed || city !== selectedAreaId);
+  const toggleCity = (city: string) => updateFilters({ city, zoom: zoomedArea?.id === city ? null : 'city' });
+  const directoryFilters: Record<string, string> = {};
+  if (selectedRegion !== 'All') directoryFilters.city = selectedRegion;
+  if (year !== 'All') directoryFilters.year = String(year);
 
   if (loading) {
     return (
@@ -171,7 +179,11 @@ export function NcrMap() {
         <p className="text-sm text-muted-foreground mt-2">Select a city to zoom in and see its tower markers.</p>
         <label className="mt-4 block max-w-xs space-y-2 text-sm font-medium">
           <span>City</span>
-          <select className="h-12 w-full rounded-xl border border-border bg-card px-3" value={selectedAreaId} onChange={event => selectCity(event.target.value, true)}>
+          <select className="h-12 w-full rounded-xl border border-border bg-card px-3" value={selectedAreaId} onChange={event => {
+            const city = event.target.value;
+            updateFilters(city === 'All' ? { city: null, zoom: null } : { city, zoom: 'city' });
+          }}>
+            <option value="All">All Cities</option>
             {mapRegions.map(area => <option key={area.id} value={area.id}>{area.label}</option>)}
           </select>
         </label>
@@ -182,9 +194,9 @@ export function NcrMap() {
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle className="text-xl">NCR Map</CardTitle>
-              {isZoomed && <p className="mt-1 text-sm text-muted-foreground">{selectedArea.label} · {buildings.length} {buildings.length === 1 ? 'building' : 'buildings'}</p>}
+              {zoomedArea && <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">{zoomedArea.label} · {buildings.length} {buildings.length === 1 ? 'building' : 'buildings'}{year !== 'All' && ` · ${year}`}</p>}
             </div>
-            {isZoomed && <Button variant="outline" size="sm" onClick={() => selectCity(selectedAreaId, false)}><Minimize2 aria-hidden="true" /> Zoom out</Button>}
+            {zoomedArea && <Button variant="outline" size="sm" onClick={() => updateFilters({ zoom: null })}><Minimize2 aria-hidden="true" /> Zoom out</Button>}
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="overflow-hidden rounded-lg border border-border bg-card p-3 sm:p-5">
@@ -192,9 +204,9 @@ export function NcrMap() {
                 viewBox={formatMapViewBox(zoomLayout?.view ?? ncrOverview)}
                 className="mx-auto block h-auto w-full max-w-[340px]"
                 role="group"
-                aria-label={isZoomed ? `${selectedArea.label} tower map` : 'Interactive NCR map'}
+                aria-label={zoomedArea ? `${zoomedArea.label} tower map` : 'Interactive NCR map'}
               >
-                {mapRegions.filter(area => !isZoomed || area.id === selectedAreaId).map((area) => {
+                {mapRegions.filter(area => !zoomedArea || area.id === zoomedArea.id).map((area) => {
                   const isActive = area.id === selectedAreaId;
 
                   return (
@@ -210,14 +222,14 @@ export function NcrMap() {
                       className="cursor-pointer transition-colors hover:brightness-95 focus-visible:stroke-blue-700 focus:outline-none"
                       tabIndex={0}
                       role="button"
-                      aria-label={`${isZoomed ? 'Zoom out from' : 'Zoom in to'} ${area.label}`}
-                      aria-pressed={isZoomed && isActive}
+                      aria-label={`${zoomedArea ? 'Zoom out from' : 'Zoom in to'} ${area.label}`}
+                      aria-pressed={zoomedArea?.id === area.id}
                       onClick={() => toggleCity(area.id)}
                       onKeyDown={event => activateMapControl(event, () => toggleCity(area.id))}
                     />
                   );
                 })}
-                {!isZoomed && mapRegions.map((area) => (
+                {!zoomedArea && mapRegions.map((area) => (
                   <text
                     key={`${area.id}-label`}
                     x={area.labelX}
@@ -248,16 +260,16 @@ export function NcrMap() {
                     </g>
                   );
                 })}
-                {zoomLayout && (
+                {zoomLayout && zoomedArea && (
                   <g transform={`translate(${zoomLayout.view.x + zoomLayout.view.width / 2} ${zoomLayout.view.y + zoomLayout.view.height / 2}) scale(${1 / zoomLayout.scale})`}
-                    className="cursor-pointer" aria-hidden="true" onClick={() => toggleCity(selectedAreaId)}>
+                    className="cursor-pointer" aria-hidden="true" onClick={() => toggleCity(zoomedArea.id)}>
                     <rect x="-56" y="-14" width="112" height="28" rx="8" className="fill-white/90" />
-                    <text textAnchor="middle" dominantBaseline="middle" className="select-none fill-slate-900 text-[13px] font-semibold">{selectedArea.label}</text>
+                    <text textAnchor="middle" dominantBaseline="middle" className="select-none fill-slate-900 text-[13px] font-semibold">{zoomedArea.label}</text>
                   </g>
                 )}
               </svg>
             </div>
-            {isZoomed && (
+            {zoomedArea && (
               <div aria-live="polite" className="space-y-3">
                 <p className="text-xs text-muted-foreground">Marker positions are schematic. Click the city again to zoom out.</p>
                 {selectedBuilding ? (
@@ -270,17 +282,17 @@ export function NcrMap() {
                       Google Maps <ExternalLink aria-hidden="true" className="size-3.5" /><span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </div>
-                ) : <p className="text-sm text-muted-foreground">{buildings.length ? 'Select a marker to see its address.' : 'No tower records in this city.'}</p>}
+                ) : <p className="text-sm text-muted-foreground">{buildings.length ? 'Select a marker to see its address.' : year === 'All' ? 'No tower records in this city.' : `No tower records in this city for ${year}.`}</p>}
               </div>
             )}
           </CardContent>
         </Card>
 
         <div className="space-y-3">
-          {selectedRegion && <Link to={dashboardLink('tower-data', { city: selectedRegion })} className="inline-flex min-h-10 items-center rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800">
-            Browse towers in {selectedRegion}
-          </Link>}
-          <RegionDetails region={selectedRegion} towers={towers} />
+          <Link to={dashboardLink('tower-data', directoryFilters)} className="inline-flex min-h-10 items-center rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800">
+            {selectedRegion === 'All' ? 'Browse towers in all cities' : `Browse towers in ${selectedRegion}`}
+          </Link>
+          <RegionDetails region={selectedRegion} stats={stats} year={year} years={years} onYearChange={value => updateFilters({ year: value === 'All' ? null : String(value) })} />
         </div>
       </div>
     </div>

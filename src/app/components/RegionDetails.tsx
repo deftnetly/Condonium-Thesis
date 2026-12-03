@@ -3,15 +3,19 @@ import { Building2, MapPin, Users, Search, Layers, CalendarDays, Percent } from 
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { CityBadge } from './CityBadge';
-import { getDashboardStats } from '../data/dashboardStats';
-import { type Region, type Tower } from '../data/mockData';
+import type { getDashboardStats } from '../data/dashboardStats';
+import type { Region } from '../data/mockData';
 
-export function RegionDetails({ region, towers }: { region: Region; towers: Tower[] }) {
-  const [year, setYear] = useState<number | 'All'>('All');
+export function RegionDetails({ region, stats, year, years, onYearChange }: {
+  region: Region | 'All';
+  stats: ReturnType<typeof getDashboardStats>;
+  year: number | 'All';
+  years: number[];
+  onYearChange: (year: number | 'All') => void;
+}) {
   const [search, setSearch] = useState('');
-  const stats = getDashboardStats(towers, year, region);
-  const years = [...new Set(towers.map(t => t.dataYear))].sort((a, b) => b - a);
-  const records = stats.records.filter(t => `${t.name} ${t.address}`.toLowerCase().includes(search.trim().toLowerCase()))
+  const allCities = region === 'All';
+  const records = stats.records.filter(t => `${t.name} ${t.address} ${t.region}`.toLowerCase().includes(search.trim().toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name) || b.dataYear - a.dataYear);
   const segments = [
     { name: 'Occupied', value: stats.occupiedUnits, color: 'bg-blue-500' },
@@ -25,14 +29,14 @@ export function RegionDetails({ region, towers }: { region: Region; towers: Towe
       <CardHeader className="px-5 pt-5 pb-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
-            <CityBadge city={region} />
-            <CardTitle className="text-xl font-semibold text-foreground">City overview</CardTitle>
-            <p className="text-xs text-muted-foreground">Explore saved condominium records in {region}.</p>
+            <CityBadge city={allCities ? 'All Cities' : region} />
+            <CardTitle className="text-xl font-semibold text-foreground">{allCities ? 'NCR overview' : 'City overview'}</CardTitle>
+            <p className="text-xs text-muted-foreground">Explore saved condominium records in {allCities ? 'all supported NCR cities' : region}.</p>
           </div>
           <label className="space-y-1 text-xs font-medium text-muted-foreground">Data Year
-            <select value={year} onChange={e => setYear(e.target.value === 'All' ? 'All' : Number(e.target.value))} className="block h-9 min-w-28 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <select value={year} onChange={e => onYearChange(e.target.value === 'All' ? 'All' : Number(e.target.value))} className="block h-9 min-w-28 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500">
               <option value="All">All Years</option>
-              {[...new Set([...years, ...(year === 'All' ? [] : [year])])].sort((a, b) => b - a).map(y => <option key={y} value={y}>{y}</option>)}
+              {years.map(y => <option key={y} value={y}>{y}</option>)}
             </select>
           </label>
         </div>
@@ -60,16 +64,16 @@ export function RegionDetails({ region, towers }: { region: Region; towers: Towe
     <Card className="border-border shadow-sm">
       <CardHeader className="space-y-3 px-5 py-4">
         <div className="flex items-center justify-between gap-3"><CardTitle className="text-base font-semibold">Condominiums</CardTitle><span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground" aria-live="polite">{records.length} of {stats.towers}</span></div>
-        <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input aria-label="Search condominiums in selected city" placeholder="Search by tower name or address…" value={search} onChange={e => setSearch(e.target.value)} className="rounded-lg border-border pl-9" /></div>
+        <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input aria-label="Search condominium records" placeholder={allCities ? 'Search by tower name, address or city…' : 'Search by tower name or address…'} value={search} onChange={e => setSearch(e.target.value)} className="rounded-lg border-border pl-9" /></div>
       </CardHeader>
       <CardContent className="px-5 pb-5 pt-0">
-        <div className="max-h-[520px] space-y-3 overflow-y-auto pr-1" tabIndex={0} role="region" aria-label={`${region} condominium records`}>
+        <div className="max-h-[520px] space-y-3 overflow-y-auto pr-1" tabIndex={0} role="region" aria-label={`${allCities ? 'NCR' : region} condominium records`}>
           {records.map(tower => {
             const occupancy = tower.occupiedUnits === null ? null : tower.occupiedUnits / tower.units * 100;
             return <article key={tower.id} className="rounded-xl border border-border p-4 transition-colors hover:border-info-border hover:bg-info-soft/20">
               <div className="flex items-start gap-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-info-soft text-info-ink"><Building2 className="h-4 w-4" /></div>
-                <div className="min-w-0 flex-1"><h3 className="text-sm font-semibold leading-snug text-foreground">{tower.name}</h3><p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3 w-3" />Data Year {tower.dataYear}</p></div>
+                <div className="min-w-0 flex-1"><h3 className="text-sm font-semibold leading-snug text-foreground">{tower.name}</h3><p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><CalendarDays className="h-3 w-3" />Data Year {tower.dataYear}</p>{allCities && <p className="mt-1 text-xs text-muted-foreground">{tower.region}</p>}</div>
                 <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${occupancy === null ? 'bg-muted text-muted-foreground' : occupancy >= 80 ? 'bg-success-soft text-success-ink' : occupancy >= 60 ? 'bg-info-soft text-info-ink' : 'bg-warning-soft text-warning-ink'}`}>{occupancy === null ? 'Not reported' : `${occupancy.toFixed(1)}%`}</span>
               </div>
               <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />{tower.address || 'Address not reported'}</p>
