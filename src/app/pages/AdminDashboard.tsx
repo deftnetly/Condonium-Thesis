@@ -19,6 +19,7 @@ import { useDashboardSection } from '../data/dashboardNavigation';
 import { TowerData } from '../components/TowerData';
 import { UserPasswordResetButton } from '../components/UserPasswordResetButton';
 import { TowerSuggestionsPage } from '../components/TowerSuggestionsPage';
+import { towerMapsUrl } from '../data/towerMap';
 
 export function AdminDashboard() {
   return (
@@ -335,12 +336,10 @@ function AdminDashboardContent() {
 
 function TowerAddressLink({ tower }: { tower: Tower }) {
   const address = tower.address?.trim();
-  const query = [tower.name, address, tower.region, 'Philippines'].filter(Boolean).join(', ');
-  const params = new URLSearchParams({ api: '1', query });
 
   return (
     <a
-      href={`https://www.google.com/maps/search/?${params}`}
+      href={towerMapsUrl(tower)}
       target="_blank"
       rel="noopener noreferrer"
       className="inline-flex max-w-full items-baseline gap-1.5 rounded-sm text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"

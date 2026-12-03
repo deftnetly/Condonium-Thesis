@@ -1,8 +1,11 @@
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { dashboardLink } from '../data/dashboardNavigation';
-import { Building2 } from 'lucide-react';
+import { Building2, ExternalLink, Minimize2 } from 'lucide-react';
+import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { REGIONS, type Region } from '../data/mockData';
+import { formatMapViewBox, getCityBuildings, getCityMapLayout, ncrOverview, towerMapsUrl } from '../data/towerMap';
 import { useTowers } from '../context/TowersContext';
 import { RegionDetails } from './RegionDetails';
 
@@ -118,9 +121,31 @@ export function NcrMap() {
   const selectedArea = mapRegions.find(area => area.id === requestedCity) ?? mapRegions[0];
   const selectedAreaId = selectedArea.id;
   const selectedRegion = selectedArea.region;
-  const setSelectedAreaId = (city: string) => {
-    setParams({ view: 'regions', city }, { replace: true, preventScrollReset: true });
+  const isZoomed = params.get('zoom') === 'city';
+  const selectedPath = useRef<SVGPathElement>(null);
+  const [layout, setLayout] = useState<(ReturnType<typeof getCityMapLayout> & { city: string }) | null>(null);
+  const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(null);
+  const buildings = useMemo(() => getCityBuildings(towers, selectedRegion), [towers, selectedRegion]);
+  const zoomLayout = isZoomed && layout?.city === selectedAreaId ? layout : null;
+  const selectedBuilding = zoomLayout ? buildings.find(tower => tower.id === selectedBuildingId) : undefined;
+
+  useLayoutEffect(() => {
+    const path = selectedPath.current;
+    if (!isZoomed || !path) return;
+    const bounds = path.getBBox();
+    setLayout({ ...getCityMapLayout(bounds, buildings.length, point => path.isPointInFill(point)), city: selectedAreaId });
+  }, [isZoomed, selectedAreaId, buildings.length, loading, error]);
+
+  const selectCity = (city: string, zoom: boolean) => {
+    setSelectedBuildingId(null);
+    const next = new URLSearchParams(params);
+    next.set('city', city);
+    if (zoom) next.set('zoom', 'city');
+    else next.delete('zoom');
+    setParams(next, { replace: true, preventScrollReset: true });
   };
+
+  const toggleCity = (city: string) => selectCity(city, !isZoomed || city !== selectedAreaId);
 
   if (loading) {
     return (
@@ -143,10 +168,10 @@ export function NcrMap() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">City map</h1>
-        <p className="text-sm text-[#64748B] mt-2">Choose a city to see its towers and population.</p>
+        <p className="text-sm text-[#64748B] mt-2">Select a city to zoom in and see its tower markers.</p>
         <label className="mt-4 block max-w-xs space-y-2 text-sm font-medium">
           <span>City</span>
-          <select className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3" value={selectedAreaId} onChange={event => setSelectedAreaId(event.target.value)}>
+          <select className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3" value={selectedAreaId} onChange={event => selectCity(event.target.value, true)}>
             {mapRegions.map(area => <option key={area.id} value={area.id}>{area.label}</option>)}
           </select>
         </label>
@@ -154,44 +179,45 @@ export function NcrMap() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(380px,1fr)] gap-6 items-start">
         <Card className="border-[#E2E8F0] shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-xl">NCR Map</CardTitle>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-xl">NCR Map</CardTitle>
+              {isZoomed && <p className="mt-1 text-sm text-slate-600">{selectedArea.label} · {buildings.length} {buildings.length === 1 ? 'building' : 'buildings'}</p>}
+            </div>
+            {isZoomed && <Button variant="outline" size="sm" onClick={() => selectCity(selectedAreaId, false)}><Minimize2 aria-hidden="true" /> Zoom out</Button>}
           </CardHeader>
-          <CardContent>
-            <div className="relative overflow-hidden rounded-lg bg-white border border-[#E2E8F0] px-4 py-5">
+          <CardContent className="space-y-3">
+            <div className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white p-3 sm:p-5">
               <svg
-                viewBox="20 0 340 610"
-                className="mx-auto h-auto w-[90%] max-w-[340px] sm:w-full"
-                role="img"
-                aria-label="Clickable NCR map"
+                viewBox={formatMapViewBox(zoomLayout?.view ?? ncrOverview)}
+                className="mx-auto block h-auto w-full max-w-[340px]"
+                role="group"
+                aria-label={isZoomed ? `${selectedArea.label} tower map` : 'Interactive NCR map'}
               >
-                {mapRegions.map((area) => {
+                {mapRegions.filter(area => !isZoomed || area.id === selectedAreaId).map((area) => {
                   const isActive = area.id === selectedAreaId;
 
                   return (
                     <path
                       key={area.id}
+                      ref={isActive ? selectedPath : undefined}
                       d={area.d}
                       fill={isActive ? area.activeFill : area.fill}
                       stroke={isActive ? '#0F172A' : '#FFFFFF'}
                       strokeWidth={isActive ? 3 : 1.5}
                       strokeLinejoin="round"
-                      className="cursor-pointer transition-all duration-200 hover:brightness-95 focus:outline-none"
+                      vectorEffect="non-scaling-stroke"
+                      className="cursor-pointer transition-colors hover:brightness-95 focus-visible:stroke-blue-700 focus:outline-none"
                       tabIndex={0}
                       role="button"
-                      aria-label={`Show condominiums in ${area.label}`}
-                      aria-pressed={isActive}
-                      onClick={() => setSelectedAreaId(area.id)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          setSelectedAreaId(area.id);
-                        }
-                      }}
+                      aria-label={`${isZoomed ? 'Zoom out from' : 'Zoom in to'} ${area.label}`}
+                      aria-pressed={isZoomed && isActive}
+                      onClick={() => toggleCity(area.id)}
+                      onKeyDown={event => activateMapControl(event, () => toggleCity(area.id))}
                     />
                   );
                 })}
-                {mapRegions.map((area) => (
+                {!isZoomed && mapRegions.map((area) => (
                   <text
                     key={`${area.id}-label`}
                     x={area.labelX}
@@ -204,8 +230,47 @@ export function NcrMap() {
                     {area.label}
                   </text>
                 ))}
+                {zoomLayout?.markers.map(({ x, y }, index) => {
+                  const tower = buildings[index];
+                  if (!tower) return null;
+                  const selected = tower.id === selectedBuildingId;
+                  const select = () => setSelectedBuildingId(tower.id);
+                  return (
+                    <g key={tower.id} transform={`translate(${x} ${y})`} className="group cursor-pointer focus:outline-none"
+                      role="button" tabIndex={0} aria-label={`Show ${tower.name}`} aria-pressed={selected}
+                      onClick={select} onKeyDown={event => activateMapControl(event, select)}>
+                      <title>{tower.name}</title>
+                      <circle r={zoomLayout.hitRadius} fill="transparent" />
+                      <circle r={zoomLayout.radius} vectorEffect="non-scaling-stroke"
+                        className={`stroke-white stroke-2 transition-colors group-hover:fill-blue-600 group-focus-visible:stroke-blue-200 group-focus-visible:stroke-[5] ${selected ? 'fill-blue-600' : 'fill-slate-900'}`} />
+                    </g>
+                  );
+                })}
+                {zoomLayout && (
+                  <g transform={`translate(${zoomLayout.view.x + zoomLayout.view.width / 2} ${zoomLayout.view.y + zoomLayout.view.height / 2}) scale(${1 / zoomLayout.scale})`}
+                    className="cursor-pointer" aria-hidden="true" onClick={() => toggleCity(selectedAreaId)}>
+                    <rect x="-56" y="-14" width="112" height="28" rx="8" className="fill-white/90" />
+                    <text textAnchor="middle" dominantBaseline="middle" className="select-none fill-slate-900 text-[13px] font-semibold">{selectedArea.label}</text>
+                  </g>
+                )}
               </svg>
             </div>
+            {isZoomed && (
+              <div aria-live="polite" className="space-y-3">
+                <p className="text-xs text-slate-600">Marker positions are schematic. Click the city again to zoom out.</p>
+                {selectedBuilding ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50 p-3">
+                    <div>
+                      <p className="font-semibold text-slate-900">{selectedBuilding.name}</p>
+                      <p className="mt-1 text-xs text-slate-600">{selectedBuilding.address?.trim() || 'Address not reported'} · Data year {selectedBuilding.dataYear}</p>
+                    </div>
+                    <a href={towerMapsUrl(selectedBuilding)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-blue-700 underline underline-offset-2">
+                      Google Maps <ExternalLink aria-hidden="true" className="size-3.5" /><span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </div>
+                ) : <p className="text-sm text-slate-600">{buildings.length ? 'Select a marker to see its address.' : 'No tower records in this city.'}</p>}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -218,4 +283,10 @@ export function NcrMap() {
       </div>
     </div>
   );
+}
+
+function activateMapControl(event: KeyboardEvent<SVGElement>, action: () => void) {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  action();
 }
