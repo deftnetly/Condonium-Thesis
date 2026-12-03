@@ -37,13 +37,13 @@ export function CustomerProfilePage() {
   return (
     <section className="space-y-5" aria-labelledby="profile-heading">
       <div>
-        <h1 id="profile-heading" className="text-2xl font-bold text-slate-900 sm:text-3xl">My Profile</h1>
-        <p className="mt-2 text-sm text-slate-600">Update the name shown in your dashboard.</p>
+        <h1 id="profile-heading" className="text-2xl font-bold text-foreground sm:text-3xl">My Profile</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Update the name shown in your dashboard.</p>
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader className="flex flex-row items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><UserRound aria-hidden="true" className="size-5" /></span>
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-info-soft text-info-ink"><UserRound aria-hidden="true" className="size-5" /></span>
             <CardTitle>Personal information</CardTitle>
           </CardHeader>
           <CardContent>
@@ -54,7 +54,7 @@ export function CustomerProfilePage() {
                   onChange={event => { setDraftName(event.target.value); setFeedback(null); }} />
               </div>
               {feedback && (
-                <p role={feedback.success ? 'status' : 'alert'} className={`rounded-md border p-3 text-sm ${feedback.success ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
+                <p role={feedback.success ? 'status' : 'alert'} className={`rounded-md border p-3 text-sm ${feedback.success ? 'border-success-border bg-success-soft text-success-ink' : 'border-danger-border bg-danger-soft text-danger-ink'}`}>
                   {feedback.message}
                 </p>
               )}
@@ -69,13 +69,13 @@ export function CustomerProfilePage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600"><KeyRound aria-hidden="true" className="size-5" /></span>
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"><KeyRound aria-hidden="true" className="size-5" /></span>
             <CardTitle>Account details</CardTitle>
           </CardHeader>
           <CardContent>
             <dl className="space-y-4 text-sm">
-              <div><dt className="text-slate-600">Sign-in email</dt><dd className="mt-1 break-words font-medium text-slate-900">{user.email}</dd></div>
-              <div><dt className="text-slate-600">Account type</dt><dd className="mt-1 font-medium text-slate-900">User account</dd></div>
+              <div><dt className="text-muted-foreground">Sign-in email</dt><dd className="mt-1 break-words font-medium text-foreground">{user.email}</dd></div>
+              <div><dt className="text-muted-foreground">Account type</dt><dd className="mt-1 font-medium text-foreground">User account</dd></div>
             </dl>
           </CardContent>
         </Card>

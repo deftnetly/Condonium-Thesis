@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { MobileSection } from './MobileSection';
 import { OccupancyCoverage } from './OccupancyCoverage';
 import { CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { analyticsTooltipStyles } from './ui/chart';
 import { Download, Printer, TrendingUp, Users, Building2, Percent, SlidersHorizontal } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -69,9 +70,9 @@ export function ReportsPage({ role }: ReportsPageProps) {
   const growthData = towerStats.history;
 
   const occupancyData = [
-    { name: 'Occupied', value: towerStats.occupiedUnits, color: '#3B82F6' },
-    { name: 'Vacant', value: towerStats.vacantUnits, color: '#34D399' },
-    { name: 'Not reported', value: towerStats.unknownUnits, color: '#CBD5E1' }
+    { name: 'Occupied', value: towerStats.occupiedUnits, color: 'var(--chart-1)' },
+    { name: 'Vacant', value: towerStats.vacantUnits, color: 'var(--chart-2)' },
+    { name: 'Not reported', value: towerStats.unknownUnits, color: 'var(--chart-neutral)' }
   ];
 
   const inventoryRows = towerStats.records
@@ -88,7 +89,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
   if (loading) {
     return (
       <div className="text-center py-12">
-        <p className="text-[#64748B]">Loading report data...</p>
+        <p className="text-muted-foreground">Loading report data...</p>
       </div>
     );
   }
@@ -96,8 +97,8 @@ export function ReportsPage({ role }: ReportsPageProps) {
   if (error) {
     return (
       <div className="text-center py-12">
-        <Building2 className="w-12 h-12 text-[#CBD5E1] mx-auto mb-3" />
-        <p className="font-medium text-[#64748B]">{error}</p>
+        <Building2 className="w-12 h-12 text-muted-foreground/60 mx-auto mb-3" />
+        <p className="font-medium text-muted-foreground">{error}</p>
       </div>
     );
   }
@@ -142,10 +143,10 @@ export function ReportsPage({ role }: ReportsPageProps) {
 
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6 [&_[data-slot=card]]:min-w-0">
-      <div className="flex flex-col gap-4 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 to-white p-4 text-slate-900 sm:gap-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-info-border bg-gradient-to-r from-info-soft to-card p-4 text-foreground sm:gap-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
-          <p className="text-sm text-slate-500 mt-2 max-w-lg">
+          <p className="text-sm text-muted-foreground mt-2 max-w-lg">
             {role === 'admin'
               ? 'Customize and export reports using saved condominium records.'
               : 'Customize and export summaries using saved condominium records.'}
@@ -153,7 +154,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
         </div>
 
         <div className="flex flex-wrap gap-2 print:hidden">
-          <Button size="sm" variant="outline" className="gap-2 border-blue-200 bg-white text-blue-700 hover:bg-blue-50 hover:text-blue-800" onClick={() => window.print()}>
+          <Button size="sm" variant="outline" className="gap-2 border-info-border bg-card text-info-ink hover:bg-info-soft hover:text-info-ink" onClick={() => window.print()}>
             <Printer className="h-4 w-4" />
             Print
           </Button>
@@ -161,8 +162,8 @@ export function ReportsPage({ role }: ReportsPageProps) {
       </div>
 
       <MobileSection summary={`${yearLabel} · ${selectedRegion === 'All' ? 'All cities' : selectedRegion} · Report options`}>
-      <Card className="gap-0 border-slate-200 py-0 shadow-sm print:hidden">
-        <CardHeader className="flex flex-row items-center gap-2 border-b border-slate-100 px-5 py-4"><SlidersHorizontal className="h-4 w-4 text-blue-600" /><CardTitle className="text-sm font-semibold">Customize your report</CardTitle></CardHeader>
+      <Card className="gap-0 border-border py-0 shadow-sm print:hidden">
+        <CardHeader className="flex flex-row items-center gap-2 border-b border-border px-5 py-4"><SlidersHorizontal className="h-4 w-4 text-info-ink" /><CardTitle className="text-sm font-semibold">Customize your report</CardTitle></CardHeader>
         <CardContent className="p-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <FilterSelect label="Data Year" value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(value === 'All' ? 'All' : Number(value))}>
@@ -196,7 +197,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
       </MobileSection>
 
       <MobileSection summary="About these estimates">
-      <p className="text-sm leading-relaxed text-slate-600">Population is estimated at 3.5 people per occupied unit. Occupancy and population estimates use records with reported occupancy.{selectedYear === 'All' && ' All Years combines annual records, including towers recorded in multiple years.'}</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">Population is estimated at 3.5 people per occupied unit. Occupancy and population estimates use records with reported occupancy.{selectedYear === 'All' && ' All Years combines annual records, including towers recorded in multiple years.'}</p>
       </MobileSection>
 
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
@@ -230,16 +231,16 @@ export function ReportsPage({ role }: ReportsPageProps) {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="year" tick={{ fontSize: 11 }} minTickGap={16} />
                   <YAxis width={44} tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(value: number) => value.toLocaleString()} />
-                  <Line type="monotone" dataKey="population" stroke="#2563EB" strokeWidth={3} dot={{ r: 3 }} />
+                  <Tooltip {...analyticsTooltipStyles} formatter={(value: number) => value.toLocaleString()} />
+                  <Line type="monotone" dataKey="population" stroke="var(--chart-1)" strokeWidth={3} dot={{ r: 3 }} />
                 </LineChart>
               ) : (
                 <PieChart>
                   <Pie data={occupancyData.filter(item => item.value > 0)} dataKey="value" nameKey="name" cx="50%" cy="45%" innerRadius={58} outerRadius={85} paddingAngle={3} stroke="none">
                     {occupancyData.filter(item => item.value > 0).map(item => <Cell key={item.name} fill={item.color} />)}
                   </Pie>
-                  <Tooltip formatter={(value: number) => `${value.toLocaleString()} units`} />
-                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} formatter={(value) => <span className="text-slate-700">{value}: {occupancyData.find(item => item.name === value)?.value.toLocaleString()}</span>} />
+                  <Tooltip {...analyticsTooltipStyles} formatter={(value: number) => `${value.toLocaleString()} units`} />
+                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} formatter={(value) => <span className="text-foreground">{value}: {occupancyData.find(item => item.name === value)?.value.toLocaleString()}</span>} />
                 </PieChart>
               )}
             </ResponsiveContainer>
@@ -251,7 +252,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
       <Card>
         <CardHeader className="px-5 py-4">
           <div className="flex items-center justify-between gap-3">
-            <div><CardTitle className="text-base font-semibold">{REPORT_TYPES[reportType]}</CardTitle><p className="mt-1 text-xs text-slate-500">{yearLabel} · {selectedRegion === 'All' ? 'All Cities' : selectedRegion} · {inventoryRows.length} tower records</p></div>
+            <div><CardTitle className="text-base font-semibold">{REPORT_TYPES[reportType]}</CardTitle><p className="mt-1 text-xs text-muted-foreground">{yearLabel} · {selectedRegion === 'All' ? 'All Cities' : selectedRegion} · {inventoryRows.length} tower records</p></div>
             <Button size="sm" className="gap-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 print:hidden" onClick={() => handleExport()}>
               <Download className="h-4 w-4" />
               Export {exportFormat.toUpperCase()}
@@ -261,7 +262,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
         <CardContent className="px-5 pb-5 pt-0">
           {reportType === 'inventory' || reportType === 'occupancy' ? (
             <Table>
-              <TableHeader className="bg-slate-50/80 text-xs">
+              <TableHeader className="bg-muted/80 text-xs">
                 <TableRow>
                   <TableHead>Tower</TableHead>
                   <TableHead>Data Year</TableHead>
@@ -272,11 +273,11 @@ export function ReportsPage({ role }: ReportsPageProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {inventoryRows.length === 0 && <TableRow><TableCell colSpan={6} className="py-10 text-center text-slate-400">No tower records match the selected filters.</TableCell></TableRow>}
+                {inventoryRows.length === 0 && <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">No tower records match the selected filters.</TableCell></TableRow>}
                 {inventoryRows.map((tower) => (
                   <TableRow key={tower.id}>
-                    <TableCell className="font-medium text-slate-800">{tower.name}</TableCell>
-                    <TableCell className="text-slate-500">{tower.dataYear}</TableCell>
+                    <TableCell className="font-medium text-foreground">{tower.name}</TableCell>
+                    <TableCell className="text-muted-foreground">{tower.dataYear}</TableCell>
                     <TableCell><CityBadge city={tower.region} /></TableCell>
                     <TableCell className="text-right">{tower.units.toLocaleString()}</TableCell>
                     <TableCell className="text-right">{tower.occupiedUnits?.toLocaleString() ?? 'Not reported'}</TableCell>
@@ -287,7 +288,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
             </Table>
           ) : (
             <Table>
-              <TableHeader className="bg-slate-50/80 text-xs">
+              <TableHeader className="bg-muted/80 text-xs">
                 <TableRow>
                   <TableHead>Region</TableHead>
                   <TableHead className="text-right">Population</TableHead>
@@ -297,7 +298,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {displayedRegions.length === 0 && <TableRow><TableCell colSpan={5} className="py-10 text-center text-slate-400">No city records match the selected filters.</TableCell></TableRow>}
+                {displayedRegions.length === 0 && <TableRow><TableCell colSpan={5} className="py-10 text-center text-muted-foreground">No city records match the selected filters.</TableCell></TableRow>}
                 {displayedRegions.map((region) => (
                   <TableRow key={region.region}>
                     <TableCell><CityBadge city={region.region} /></TableCell>
@@ -320,7 +321,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
           </CardHeader>
           <CardContent className="px-5 pb-5 pt-0">
             <Table>
-              <TableHeader className="bg-slate-50/80 text-xs">
+              <TableHeader className="bg-muted/80 text-xs">
                 <TableRow>
 
                   <TableHead>Name</TableHead>
@@ -330,7 +331,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {reportHistory.length === 0 && <TableRow><TableCell colSpan={4} className="py-8 text-center text-sm text-slate-400">Your exported reports will appear here during this session.</TableCell></TableRow>}
+                {reportHistory.length === 0 && <TableRow><TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">Your exported reports will appear here during this session.</TableCell></TableRow>}
                 {reportHistory.map((report) => (
                   <TableRow key={report.id}>
 
@@ -338,7 +339,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
                     <TableCell>{report.date}</TableCell>
                     <TableCell>{report.filters}</TableCell>
                     <TableCell>
-                      <span className="rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700">
+                      <span className="rounded-full bg-success-soft px-2 py-1 text-xs font-medium text-success-ink">
                         {report.status}
                       </span>
                     </TableCell>
@@ -366,9 +367,9 @@ function FilterSelect({
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-medium text-[#0F172A]">{label}</label>
+      <label className="mb-1.5 block text-xs font-medium text-foreground">{label}</label>
       <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger className="h-10 w-full rounded-lg border-slate-200 bg-slate-50/50 text-sm">
+        <SelectTrigger className="h-10 w-full rounded-lg border-border bg-muted/50 text-sm">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>{children}</SelectContent>
@@ -387,15 +388,15 @@ function ReportStat({
   icon: typeof Users;
 }) {
   return (
-    <Card className="border-[#E2E8F0]">
+    <Card className="border-border">
       <CardContent className="p-3 sm:p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs text-[#64748B]">{title}</p>
-            <p className="mt-2 break-words text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-slate-900">{value}</p>
+            <p className="text-xs text-muted-foreground">{title}</p>
+            <p className="mt-2 break-words text-xl sm:text-2xl font-semibold tracking-tight tabular-nums text-foreground">{value}</p>
           </div>
-          <div className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 ring-1 ring-blue-100">
-            <Icon className="h-4 w-4 text-[#2563EB]" />
+          <div className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-info-soft ring-1 ring-info-border">
+            <Icon className="h-4 w-4 text-info-ink" />
           </div>
         </div>
       </CardContent>

@@ -21,7 +21,7 @@ export function TowerForm({ tower, onSave, onCancel, onBusyChange }: {
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const field = (key: keyof typeof form, value: string) => setForm(current => ({ ...current, [key]: value }));
-  const selectClass = 'w-full rounded-md border border-gray-300 bg-white p-2 text-sm';
+  const selectClass = 'w-full rounded-md border border-border bg-card p-2 text-sm';
 
   return <form onSubmit={async event => {
     event.preventDefault();
@@ -35,7 +35,7 @@ export function TowerForm({ tower, onSave, onCancel, onBusyChange }: {
     finally { saving.current = false; setBusy(false); onBusyChange(false); }
   }} className="space-y-4">
     <fieldset disabled={busy} className="space-y-4">
-      {!tower && <div className="space-y-2 rounded-md bg-slate-50 p-3">
+      {!tower && <div className="space-y-2 rounded-md bg-background p-3">
         <label className="block text-sm font-medium" htmlFor="catalog-search">Choose from your documents (optional)</label>
         <Input id="catalog-search" placeholder="Search by name, city, or estimate year" value={query} onChange={e => setQuery(e.target.value)} />
         <select aria-label="Document tower" className={selectClass} value={source} onChange={e => {
@@ -50,8 +50,8 @@ export function TowerForm({ tower, onSave, onCancel, onBusyChange }: {
             `${entry.name} ${entry.region} ${entry.year}`.toLowerCase().includes(query.toLowerCase())).map(({ entry, index }) =>
             <option key={index} value={index}>{entry.region} — {entry.name} ({entry.year}: {entry.occupancy}%)</option>)}
         </select>
-        <p className="text-xs text-slate-600">The selected year identifies the database record and its occupancy estimate. Review the values before saving.</p>
-        {source !== '' && <p className="text-xs text-slate-600">Data Year: {catalog[Number(source)].year}. Address and floors are filled from your matching city and year dataset. Review before saving.</p>}
+        <p className="text-xs text-muted-foreground">The selected year identifies the database record and its occupancy estimate. Review the values before saving.</p>
+        {source !== '' && <p className="text-xs text-muted-foreground">Data Year: {catalog[Number(source)].year}. Address and floors are filled from your matching city and year dataset. Review before saving.</p>}
       </div>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="space-y-2 text-sm">Tower name<Input required value={form.name} onChange={e => field('name', e.target.value)} /></label>
@@ -68,9 +68,9 @@ export function TowerForm({ tower, onSave, onCancel, onBusyChange }: {
         </label>}
         <label className="space-y-2 text-sm">Data Year<Input type="number" required min="1800" max="2100" step="1" value={form.dataYear} onChange={e => field('dataYear', e.target.value)} /></label>
       </div>
-      {form.occupancyMode === 'percent' && <p className="text-xs text-slate-600">Percentages are converted to the nearest whole occupied unit when saved{form.units && form.occupancy !== '' ? `: ${Math.round(Number(form.units) * Number(form.occupancy) / 100).toLocaleString()} occupied units` : ''}.</p>}
+      {form.occupancyMode === 'percent' && <p className="text-xs text-muted-foreground">Percentages are converted to the nearest whole occupied unit when saved{form.units && form.occupancy !== '' ? `: ${Math.round(Number(form.units) * Number(form.occupancy) / 100).toLocaleString()} occupied units` : ''}.</p>}
     </fieldset>
-    {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+    {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
     <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onCancel}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? 'Saving…' : tower ? 'Save Changes' : 'Add Tower'}</Button></div>
   </form>;
 }

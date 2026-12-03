@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Button } from './ui/button';
 import { Users, Building2, TrendingUp, Percent, FileSpreadsheet } from 'lucide-react';
 import { LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { analyticsTooltipStyles } from './ui/chart';
 import { REGIONS, type Region } from '../data/mockData';
 import { getDashboardStats } from '../data/dashboardStats';
 import { useTowers } from '../context/TowersContext';
@@ -71,7 +72,7 @@ export function StatisticsDashboard() {
   if (loading) {
     return (
       <div className="text-center py-12">
-        <p className="text-[#64748B]">Loading dashboard data...</p>
+        <p className="text-muted-foreground">Loading dashboard data...</p>
       </div>
     );
   }
@@ -79,8 +80,8 @@ export function StatisticsDashboard() {
   if (error) {
     return (
       <div className="text-center py-12">
-        <Building2 className="w-12 h-12 text-[#CBD5E1] mx-auto mb-3" />
-        <p className="font-medium text-[#64748B]">{error}</p>
+        <Building2 className="w-12 h-12 text-muted-foreground/60 mx-auto mb-3" />
+        <p className="font-medium text-muted-foreground">{error}</p>
       </div>
     );
   }
@@ -90,8 +91,8 @@ export function StatisticsDashboard() {
       {/* Title and Filters */}
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#0F172A]">Occupancy overview</h1>
-        <p className="text-sm text-[#64748B] mt-1">Saved tower records for {yearLabel}. Population is estimated at 3.5 people per occupied unit.</p>
+          <h1 className="text-2xl font-bold text-foreground">Occupancy overview</h1>
+        <p className="text-sm text-muted-foreground mt-1">Saved tower records for {yearLabel}. Population is estimated at 3.5 people per occupied unit.</p>
         </div>
 
         <div className="flex gap-2">
@@ -99,7 +100,7 @@ export function StatisticsDashboard() {
             onClick={handleExport}
             variant="outline"
             size="sm"
-            className="gap-2 border-[#E2E8F0] hover:bg-[#F8FAFC] hover:border-[#22C55E] hover:text-[#22C55E] transition-all"
+            className="gap-2 border-border hover:bg-background hover:border-[#22C55E] hover:text-success-ink transition-all"
           >
             <FileSpreadsheet className="w-4 h-4" />
             Export CSV
@@ -111,15 +112,15 @@ export function StatisticsDashboard() {
 
       {/* Year and Region Selectors */}
       <MobileSection summary={`${yearLabel} · ${selectedRegion === 'All' ? 'All cities' : selectedRegion} · Change filters`}>
-      <Card className="border-[#E2E8F0]">
+      <Card className="border-border">
         <CardContent className="p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-[#0F172A] mb-2">
+              <label className="block text-sm font-medium text-foreground mb-2">
                 Data Year
               </label>
               <Select value={selectedYear.toString()} onValueChange={(v) => setYearFilter(v === 'All' ? 'All' : Number(v))}>
-                <SelectTrigger className="border-[#E2E8F0] focus:ring-[#2563EB]">
+                <SelectTrigger className="border-border focus:ring-[#2563EB]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -134,11 +135,11 @@ export function StatisticsDashboard() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-[#0F172A] mb-2">
+              <label className="block text-sm font-medium text-foreground mb-2">
                 City
               </label>
               <Select value={selectedRegion} onValueChange={(v) => setSelectedRegion(v as Region | 'All')}>
-                <SelectTrigger className="border-[#E2E8F0] focus:ring-[#2563EB]">
+                <SelectTrigger className="border-border focus:ring-[#2563EB]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -157,7 +158,7 @@ export function StatisticsDashboard() {
       </MobileSection>
 
       <MobileSection summary="About these estimates">
-      <p className="text-sm text-[#64748B]">
+      <p className="text-sm text-muted-foreground">
         Occupancy and population estimates use records with reported occupancy.
         {selectedYear === 'All' && ' All Years totals combine yearly records. A tower can appear once per year, and population is summed across those records.'}
       </p>
@@ -206,15 +207,15 @@ export function StatisticsDashboard() {
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="year" tick={{ fontSize: 11 }} minTickGap={16} />
                 <YAxis width={44} tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(value) => value?.toLocaleString() ?? 'Not reported'} />
+                <Tooltip {...analyticsTooltipStyles} formatter={(value) => value?.toLocaleString() ?? 'Not reported'} />
                 <Legend />
                 <Line
                   type="monotone"
                   dataKey="population"
-                  stroke="#2563EB"
+                  stroke="var(--chart-1)"
                   strokeWidth={3}
                   name="Population"
-                  dot={{ fill: '#2563EB', strokeWidth: 2, r: 4 }}
+                  dot={{ fill: 'var(--chart-1)', strokeWidth: 2, r: 4 }}
                   activeDot={{ r: 6 }}
                 />
               </LineChart>
@@ -240,7 +241,7 @@ export function StatisticsDashboard() {
             <CardTitle className="text-base">Occupied vs Vacant Units</CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4 pt-0">
-            {occupancyData.length === 0 && <p className="text-sm text-[#64748B]">No unit data for this selection.</p>}
+            {occupancyData.length === 0 && <p className="text-sm text-muted-foreground">No unit data for this selection.</p>}
             <div className="analytics-chart">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -250,16 +251,16 @@ export function StatisticsDashboard() {
                   cy="45%"
                   innerRadius="55%"
                   outerRadius="80%"
-                  fill="#8884d8"
+                  stroke="var(--card)"
                   paddingAngle={5}
                   dataKey="value"
                 >
                   {occupancyData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.name === 'Occupied' ? '#22C55E' : entry.name === 'Vacant' ? '#E2E8F0' : '#F59E0B'} />
+                    <Cell key={`cell-${index}`} fill={entry.name === 'Occupied' ? 'var(--chart-2)' : entry.name === 'Vacant' ? 'var(--chart-neutral)' : 'var(--chart-3)'} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(value: number) => `${value.toLocaleString()} units`} />
-                <Legend formatter={(value) => <span className="text-xs text-slate-700">{value}: {occupancyData.find(item => item.name === value)?.value.toLocaleString()}</span>} />
+                <Tooltip {...analyticsTooltipStyles} formatter={(value: number) => `${value.toLocaleString()} units`} />
+                <Legend formatter={(value) => <span className="text-xs text-foreground">{value}: {occupancyData.find(item => item.name === value)?.value.toLocaleString()}</span>} />
               </PieChart>
             </ResponsiveContainer>
             </div>
@@ -283,24 +284,24 @@ export function StatisticsDashboard() {
         </CardHeader>
         <CardContent className="px-4 pb-4 pt-0">
           <div className="space-y-2">
-            {rankedRegions.length === 0 && <p className="text-sm text-[#64748B]">No reported occupancy for this selection.</p>}
+            {rankedRegions.length === 0 && <p className="text-sm text-muted-foreground">No reported occupancy for this selection.</p>}
             {rankedRegions.map((region, index) => (
               <div
                 key={region.region}
-                className="flex items-center justify-between p-3 bg-[#F8FAFC] rounded-lg hover:bg-white hover:shadow-md transition-all duration-200 border border-[#E2E8F0]"
+                className="flex items-center justify-between p-3 bg-background rounded-lg hover:bg-card hover:shadow-md transition-all duration-200 border border-border"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-[#2563EB] text-white rounded-full flex items-center justify-center text-sm font-bold shadow-lg shadow-blue-500/20">
                     {index + 1}
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-[#0F172A]">{region.region}</p>
-                    <p className="text-xs text-[#64748B]">{region.towers} towers</p>
+                    <p className="text-sm font-semibold text-foreground">{region.region}</p>
+                    <p className="text-xs text-muted-foreground">{region.towers} towers</p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-bold text-[#0F172A]">{region.population.toLocaleString()}</p>
-                  <p className="text-xs text-[#64748B]">{region.occupancyRate.toFixed(1)}% occupancy</p>
+                  <p className="font-bold text-foreground">{region.population.toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground">{region.occupancyRate.toFixed(1)}% occupancy</p>
                 </div>
               </div>
             ))}
@@ -310,7 +311,7 @@ export function StatisticsDashboard() {
 
       {/* Regional Statistics Cards */}
       <div>
-        <h3 className="text-base font-semibold text-gray-900 mb-3">Regional Statistics</h3>
+        <h3 className="text-base font-semibold text-foreground mb-3">Regional Statistics</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {displayedRegions.map(region => (
             <RegionCard

@@ -108,8 +108,8 @@ function AdminDashboardContent() {
         <div className="space-y-6">
           <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-2xl font-semibold text-gray-900">Tower Management</h2>
-              <p className="text-gray-600 mt-1">Add, edit, or remove condominium towers</p>
+              <h2 className="text-2xl font-semibold text-foreground">Tower Management</h2>
+              <p className="text-muted-foreground mt-1">Add, edit, or remove condominium towers</p>
             </div>
             
             <Button className="gap-2" onClick={() => setIsAddTowerOpen(true)}>
@@ -124,20 +124,20 @@ function AdminDashboardContent() {
                 <div className="flex flex-wrap items-end gap-3">
                 <label className="space-y-1 text-sm">
                   <span className="block">City</span>
-                  <select className="h-9 rounded-md border border-gray-200 bg-white px-3" value={towerCity} onChange={e => setTowerCity(e.target.value)}>
+                  <select className="h-9 rounded-md border border-border bg-card px-3" value={towerCity} onChange={e => setTowerCity(e.target.value)}>
                     <option value="all">All cities</option>
                     {REGIONS.map(city => <option key={city} value={city}>{city}</option>)}
                   </select>
                 </label>
                 <label className="space-y-1 text-sm">
                   <span className="block">Data Year</span>
-                  <select className="h-9 rounded-md border border-gray-200 bg-white px-3" value={towerYear} onChange={e => setTowerYear(e.target.value)}>
+                  <select className="h-9 rounded-md border border-border bg-card px-3" value={towerYear} onChange={e => setTowerYear(e.target.value)}>
                     <option value="all">All years</option>
                     {towerYears.map(year => <option key={year} value={year}>{year}</option>)}
                   </select>
                 </label>
                 <div className="relative w-full sm:w-64">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input 
                     placeholder="Search towers..."
                     aria-label="Search towers"
@@ -153,12 +153,12 @@ function AdminDashboardContent() {
             <CardContent>
               {towersLoading ? (
                 <div className="text-center py-12">
-                  <p className="text-gray-600">Loading towers from Supabase...</p>
+                  <p className="text-muted-foreground">Loading towers from Supabase...</p>
                 </div>
               ) : towersError ? (
                 <div className="text-center py-12">
-                  <Building2 className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                  <p className="font-medium text-gray-600">{towersError}</p>
+                  <Building2 className="w-12 h-12 text-muted-foreground/60 mx-auto mb-3" />
+                  <p className="font-medium text-muted-foreground">{towersError}</p>
                 </div>
               ) : (
               <Table className="mobile-records">
@@ -175,7 +175,7 @@ function AdminDashboardContent() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredTowers.length === 0 && <TableRow><TableCell colSpan={8} className="py-10 text-center text-gray-500">No towers match your search and filters.</TableCell></TableRow>}
+                  {filteredTowers.length === 0 && <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">No towers match your search and filters.</TableCell></TableRow>}
                   {filteredTowers.map((tower, index) => (
                     <TableRow key={tower.id} className={index >= towerLimit ? 'hidden sm:table-row' : undefined}>
                       <TableCell data-label="Name" className="font-medium">{tower.name}</TableCell>
@@ -185,7 +185,7 @@ function AdminDashboardContent() {
                       <TableCell data-label="Units">{tower.units.toLocaleString()}</TableCell>
                       <TableCell data-label="Data year">{tower.dataYear}</TableCell>
                       <TableCell data-label="Occupancy">
-                        <span className="text-sm text-gray-600">
+                        <span className="text-sm text-muted-foreground">
                           {tower.occupiedUnits === null ? 'Not reported' : `${((tower.occupiedUnits / tower.units) * 100).toFixed(1)}%`}
                         </span>
                       </TableCell>
@@ -200,7 +200,7 @@ function AdminDashboardContent() {
                             aria-label={`Delete ${tower.name}`}
                             onClick={() => { setDeleteError(''); setDeletingTower(tower); }}
                           >
-                            <Trash2 className="w-4 h-4 text-red-600" /><span className="sm:hidden">Delete</span>
+                            <Trash2 className="w-4 h-4 text-danger-ink" /><span className="sm:hidden">Delete</span>
                           </Button>
                         </div>
                       </TableCell>
@@ -222,8 +222,8 @@ function AdminDashboardContent() {
       {activeTab === 'users' && (
         <div className="space-y-6">
           <div>
-            <h2 className="text-2xl font-semibold text-gray-900">User Management</h2>
-            <p className="text-gray-600 mt-1">Manage system users and permissions</p>
+            <h2 className="text-2xl font-semibold text-foreground">User Management</h2>
+            <p className="text-muted-foreground mt-1">Manage system users and permissions</p>
           </div>
 
           <Card>
@@ -231,7 +231,7 @@ function AdminDashboardContent() {
               <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <CardTitle>All Users ({filteredUsers.length})</CardTitle>
                 <div className="relative w-full sm:w-64">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input 
                     placeholder="Search users..."
                     value={userSearch}
@@ -244,12 +244,12 @@ function AdminDashboardContent() {
             <CardContent>
               {usersLoading ? (
                 <div className="text-center py-12">
-                  <p className="text-gray-600">Loading users from Supabase...</p>
+                  <p className="text-muted-foreground">Loading users from Supabase...</p>
                 </div>
               ) : usersError ? (
                 <div className="text-center py-12">
-                  <Building2 className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                  <p className="font-medium text-gray-600">Unable to load users: {usersError}</p>
+                  <Building2 className="w-12 h-12 text-muted-foreground/60 mx-auto mb-3" />
+                  <p className="font-medium text-muted-foreground">Unable to load users: {usersError}</p>
                 </div>
               ) : (
               <Table className="mobile-records">
@@ -270,8 +270,8 @@ function AdminDashboardContent() {
                       <TableCell data-label="Role">
                         <span className={`px-2 py-1 rounded text-xs font-medium ${
                           user.role === 'admin' 
-                            ? 'bg-purple-100 text-purple-700' 
-                            : 'bg-blue-100 text-blue-700'
+                            ? 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-200'
+                            : 'bg-info-soft text-info-ink'
                         }`}>
                           {user.role === 'admin' ? 'Admin' : 'User'}
                         </span>
@@ -286,7 +286,7 @@ function AdminDashboardContent() {
                             onClick={() => handleDeleteUser(user.id)}
                             disabled={user.role === 'admin'}
                           >
-                            <Trash2 className="w-4 h-4 text-red-600" /><span className="sm:hidden">Delete</span>
+                            <Trash2 className="w-4 h-4 text-danger-ink" /><span className="sm:hidden">Delete</span>
                           </Button>
                         </div>
                       </TableCell>
@@ -323,7 +323,7 @@ function AdminDashboardContent() {
             <DialogTitle>Delete tower?</DialogTitle>
             <DialogDescription>Delete {deletingTower?.name}? This permanently removes the tower from the database.</DialogDescription>
           </DialogHeader>
-          {deleteError && <p role="alert" className="text-sm text-red-600">{deleteError}</p>}
+          {deleteError && <p role="alert" className="text-sm text-danger-ink">{deleteError}</p>}
           <DialogFooter>
             <Button variant="outline" disabled={deleting} onClick={() => setDeletingTower(null)}>Cancel</Button>
             <Button variant="destructive" disabled={deleting} onClick={handleDeleteTower}>{deleting ? 'Deleting…' : 'Delete Tower'}</Button>
@@ -342,7 +342,7 @@ function TowerAddressLink({ tower }: { tower: Tower }) {
       href={towerMapsUrl(tower)}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex max-w-full items-baseline gap-1.5 rounded-sm text-blue-700 underline decoration-blue-300 underline-offset-2 hover:text-blue-900 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+      className="inline-flex max-w-full items-baseline gap-1.5 rounded-sm text-info-ink underline decoration-info-border underline-offset-2 hover:text-info-ink hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
     >
       <span className="min-w-0 break-words">{address || 'Find on map'}</span>
       <ExternalLink aria-hidden="true" className="relative top-0.5 size-3 shrink-0" />

@@ -52,7 +52,7 @@ export function TowerSuggestionDialog({ tower, onClose }: { tower: Tower; onClos
         </DialogHeader>
         {submitted ? (
           <>
-            <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Your suggestion is pending admin review.</p>
+            <p role="status" className="rounded-lg bg-info-soft p-3 text-sm text-info-ink">Your suggestion is pending admin review.</p>
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>Done</Button>
               <Button asChild><Link to={dashboardLink('my-submissions')}>My Submissions</Link></Button>
@@ -91,7 +91,7 @@ export function TowerSuggestionDialog({ tower, onClose }: { tower: Tower; onClos
               <span>Source link <span className="font-normal text-muted-foreground">(optional)</span></span>
               <Input type="url" value={source} onChange={event => setSource(event.target.value)} maxLength={500} disabled={sending} placeholder="https://" />
             </label>
-            {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+            {error && <p role="alert" className="rounded-md bg-danger-soft p-3 text-sm text-danger-ink">{error}</p>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose} disabled={sending}>Cancel</Button>
               <Button type="submit" disabled={sending}>{sending ? 'Submitting…' : 'Submit suggestion'}</Button>

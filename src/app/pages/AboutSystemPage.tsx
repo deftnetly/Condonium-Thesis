@@ -14,11 +14,11 @@ const featureLinks = [
 export function AboutSystemPage() {
   return (
     <section className="space-y-5" aria-labelledby="about-heading">
-      <header className="flex items-start gap-4 rounded-2xl border border-blue-100 bg-blue-50/60 p-5 sm:items-center sm:p-6">
+      <header className="flex items-start gap-4 rounded-2xl border border-info-border bg-info-soft/60 p-5 sm:items-center sm:p-6">
         <BrandMark className="size-11 sm:size-14" />
         <div>
-          <h1 id="about-heading" className="text-2xl font-bold text-slate-900 sm:text-3xl">About the system</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-700">The NCR Condominium Population &amp; Occupancy Monitor brings together condominium tower records from eight Metro Manila cities so you can explore occupancy and estimated population by year.</p>
+          <h1 id="about-heading" className="text-2xl font-bold text-foreground sm:text-3xl">About the system</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-foreground">The NCR Condominium Population &amp; Occupancy Monitor brings together condominium tower records from eight Metro Manila cities so you can explore occupancy and estimated population by year.</p>
         </div>
       </header>
       <Card>
@@ -26,26 +26,26 @@ export function AboutSystemPage() {
         <CardContent>
           <dl className="grid gap-4 text-sm sm:grid-cols-3">
             <div>
-              <dt className="font-semibold text-slate-900">Estimated population</dt>
-              <dd className="mt-1 leading-relaxed text-slate-600">The system estimates 3.5 people per occupied unit.</dd>
+              <dt className="font-semibold text-foreground">Estimated population</dt>
+              <dd className="mt-1 leading-relaxed text-muted-foreground">The system estimates 3.5 people per occupied unit.</dd>
             </div>
             <div>
-              <dt className="font-semibold text-slate-900">Occupancy coverage</dt>
-              <dd className="mt-1 leading-relaxed text-slate-600">Occupancy rates and population estimates use tower records with a reported occupied-unit count.</dd>
+              <dt className="font-semibold text-foreground">Occupancy coverage</dt>
+              <dd className="mt-1 leading-relaxed text-muted-foreground">Occupancy rates and population estimates use tower records with a reported occupied-unit count.</dd>
             </div>
             <div>
-              <dt className="font-semibold text-slate-900">Data year</dt>
-              <dd className="mt-1 leading-relaxed text-slate-600">All Years combines annual records, so a building can appear more than once. Choose a single year to see that year’s figures.</dd>
+              <dt className="font-semibold text-foreground">Data year</dt>
+              <dd className="mt-1 leading-relaxed text-muted-foreground">All Years combines annual records, so a building can appear more than once. Choose a single year to see that year’s figures.</dd>
             </div>
           </dl>
         </CardContent>
       </Card>
       <nav aria-label="System features" className="grid gap-3 sm:grid-cols-2">
         {featureLinks.map(({ id, label, detail, icon: Icon }) => (
-          <Link key={id} to={dashboardLink(id)} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600">
-            <Icon aria-hidden="true" className="size-5 shrink-0 text-blue-700" />
-            <span className="flex-1"><span className="block font-semibold text-slate-900">{label}</span><span className="mt-1 block text-slate-600">{detail}</span></span>
-            <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-slate-500" />
+          <Link key={id} to={dashboardLink(id)} className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-sm hover:border-info-border hover:bg-info-soft focus-visible:outline-2 focus-visible:outline-blue-600">
+            <Icon aria-hidden="true" className="size-5 shrink-0 text-info-ink" />
+            <span className="flex-1"><span className="block font-semibold text-foreground">{label}</span><span className="mt-1 block text-muted-foreground">{detail}</span></span>
+            <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           </Link>
         ))}
       </nav>

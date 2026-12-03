@@ -1,4 +1,5 @@
 import { BrandMark } from '../components/BrandMark';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Eye, EyeOff } from 'lucide-react';
@@ -52,11 +53,12 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] p-8">
+    <div className="relative flex min-h-screen items-center justify-center bg-background p-8 pt-20">
+      <ThemeToggle className="absolute right-5 top-5 sm:right-8" />
       <Card className="w-full max-w-md shadow-xl border-0">
         <CardHeader className="space-y-3 text-center">
           <BrandMark className="mx-auto mb-2 h-16 w-16" />
-          <CardTitle className="text-2xl text-[#0F172A]">Reset Password</CardTitle>
+          <CardTitle className="text-2xl text-foreground">Reset Password</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -76,7 +78,7 @@ export function ResetPasswordPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -97,20 +99,20 @@ export function ResetPasswordPage() {
             </div>
 
             {error && (
-              <div className="text-sm text-[#EF4444] bg-red-50 border border-red-200 rounded-md p-3">
+              <div className="text-sm text-danger-ink bg-danger-soft border border-danger-border rounded-md p-3">
                 {error}
               </div>
             )}
 
             {notice && (
-              <div className="text-sm text-[#15803D] bg-green-50 border border-green-200 rounded-md p-3">
+              <div className="text-sm text-success-ink bg-success-soft border border-success-border rounded-md p-3">
                 {notice}
               </div>
             )}
 
             <Button
               type="submit"
-              className="w-full bg-[#2563EB] hover:bg-[#1E40AF] transition-all duration-200"
+              className="w-full"
               disabled={loading || !!notice}
             >
               {loading ? 'Updating password...' : 'Update Password'}

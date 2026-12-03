@@ -5,6 +5,16 @@ import * as RechartsPrimitive from "recharts";
 
 import { cn } from "./utils";
 
+export const analyticsTooltipStyles = {
+  contentStyle: {
+    backgroundColor: "var(--popover)",
+    borderColor: "var(--border)",
+    borderRadius: "var(--radius)",
+    color: "var(--popover-foreground)",
+  },
+  itemStyle: { color: "var(--popover-foreground)" },
+};
+
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
 

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { AlertTriangle, LogOut, LayoutDashboard, Map, FileText, Users, Building, Database, Menu, X, Inbox, ClipboardCheck, UserRound, Info } from 'lucide-react';
 import { dashboardLink, sectionsForRole } from '../data/dashboardNavigation';
 import { BrandMark } from './BrandMark';
+import { ThemeToggle } from './ThemeToggle';
 import { Button } from './ui/button';
 import {
   AlertDialog,
@@ -52,7 +53,7 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
   const activeSection = navItems.find(item => item.id === activeTab);
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC]" onKeyDown={event => {
+    <div className="min-h-screen flex bg-background" onKeyDown={event => {
       if (event.key === 'Escape' && mobileOpen) {
         setMobileOpen(false);
         document.getElementById('dashboard-menu-button')?.focus();
@@ -60,7 +61,7 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
     }}>
       {mobileOpen && <button type="button" aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm lg:hidden" />}
       {/* Sidebar */}
-      <aside id="dashboard-navigation" className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-800 bg-[#0F172A] text-white transition-transform duration-200 motion-reduce:transition-none lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full invisible lg:visible'}`}>
+      <aside id="dashboard-navigation" className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-transform duration-200 motion-reduce:transition-none lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full invisible lg:visible'}`}>
         {/* Logo */}
         <div className="px-5 pt-7 pb-6">
           <div className="flex items-center gap-3">
@@ -113,6 +114,7 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
             </div>
           </div>
 
+          <ThemeToggle className="mb-2 w-full justify-start border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white dark:border-sidebar-border dark:bg-sidebar-accent dark:hover:bg-sidebar-accent/80" />
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button
@@ -126,7 +128,7 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600 sm:mx-0">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger-ink sm:mx-0">
                   <AlertTriangle className="h-6 w-6" />
                 </div>
                 <AlertDialogTitle>Log out?</AlertDialogTitle>
@@ -150,16 +152,17 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
 
       {/* Main Content */}
       <div className="min-w-0 flex-1 lg:ml-64">
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur lg:hidden">
           <div className="flex items-center gap-3 px-4 py-2">
             <Button id="dashboard-menu-button" variant="ghost" size="icon" aria-label={mobileOpen ? 'Close menu' : 'Open menu'} aria-controls="dashboard-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(open => !open)}>{mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</Button>
-            <span className="text-sm font-semibold text-slate-800">{activeSection?.label}</span>
+            <span className="text-sm font-semibold text-foreground">{activeSection?.label}</span>
+            <ThemeToggle compact className="ml-auto" />
           </div>
-          <nav aria-label="Explore data" className="grid grid-cols-4 border-t border-slate-100 px-1">
+          <nav aria-label="Explore data" className="grid grid-cols-4 border-t border-border px-1">
             {navItems.filter(item => !('role' in item)).map(item => {
               const Icon = sectionIcons[item.id];
               const current = item.id === activeTab;
-              return <Link key={item.id} to={dashboardLink(item.id)} aria-current={current ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1 border-b-2 px-1 text-center text-xs font-medium ${current ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-600'}`}>
+              return <Link key={item.id} to={dashboardLink(item.id)} aria-current={current ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1 border-b-2 px-1 text-center text-xs font-medium ${current ? 'border-blue-600 text-info-ink' : 'border-transparent text-muted-foreground'}`}>
                 <Icon className="size-4" aria-hidden="true" />
                 <span>{item.label}</span>
               </Link>;
@@ -179,11 +182,11 @@ export function OverviewActions() {
     <nav aria-label="Quick actions" className="grid gap-2 sm:grid-cols-3">
       {overviewActions.map(action => {
         const Icon = sectionIcons[action.id];
-        return <Link key={action.id} to={dashboardLink(action.id)} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3 hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600 sm:p-4">
-          <Icon aria-hidden="true" className="size-5 shrink-0 text-blue-700" />
+        return <Link key={action.id} to={dashboardLink(action.id)} className="flex gap-3 rounded-xl border border-border bg-card p-3 hover:border-info-border hover:bg-info-soft focus-visible:outline-2 focus-visible:outline-blue-600 sm:p-4">
+          <Icon aria-hidden="true" className="size-5 shrink-0 text-info-ink" />
           <span>
-            <span className="block text-sm font-semibold text-slate-900">{action.label}</span>
-            <span className="mt-1 block text-sm text-slate-600">{action.description}</span>
+            <span className="block text-sm font-semibold text-foreground">{action.label}</span>
+            <span className="mt-1 block text-sm text-muted-foreground">{action.description}</span>
           </span>
         </Link>;
       })}

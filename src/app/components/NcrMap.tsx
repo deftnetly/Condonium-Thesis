@@ -150,7 +150,7 @@ export function NcrMap() {
   if (loading) {
     return (
       <div className="text-center py-12">
-        <p className="text-[#64748B]">Loading region data...</p>
+        <p className="text-muted-foreground">Loading region data...</p>
       </div>
     );
   }
@@ -158,8 +158,8 @@ export function NcrMap() {
   if (error) {
     return (
       <div className="text-center py-12">
-        <Building2 className="w-12 h-12 text-[#CBD5E1] mx-auto mb-3" />
-        <p className="font-medium text-[#64748B]">{error}</p>
+        <Building2 className="w-12 h-12 text-muted-foreground/60 mx-auto mb-3" />
+        <p className="font-medium text-muted-foreground">{error}</p>
       </div>
     );
   }
@@ -167,27 +167,27 @@ export function NcrMap() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A]">City map</h1>
-        <p className="text-sm text-[#64748B] mt-2">Select a city to zoom in and see its tower markers.</p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">City map</h1>
+        <p className="text-sm text-muted-foreground mt-2">Select a city to zoom in and see its tower markers.</p>
         <label className="mt-4 block max-w-xs space-y-2 text-sm font-medium">
           <span>City</span>
-          <select className="h-12 w-full rounded-xl border border-slate-200 bg-white px-3" value={selectedAreaId} onChange={event => selectCity(event.target.value, true)}>
+          <select className="h-12 w-full rounded-xl border border-border bg-card px-3" value={selectedAreaId} onChange={event => selectCity(event.target.value, true)}>
             {mapRegions.map(area => <option key={area.id} value={area.id}>{area.label}</option>)}
           </select>
         </label>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(380px,1fr)] gap-6 items-start">
-        <Card className="border-[#E2E8F0] shadow-sm">
+        <Card className="border-border shadow-sm">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle className="text-xl">NCR Map</CardTitle>
-              {isZoomed && <p className="mt-1 text-sm text-slate-600">{selectedArea.label} · {buildings.length} {buildings.length === 1 ? 'building' : 'buildings'}</p>}
+              {isZoomed && <p className="mt-1 text-sm text-muted-foreground">{selectedArea.label} · {buildings.length} {buildings.length === 1 ? 'building' : 'buildings'}</p>}
             </div>
             {isZoomed && <Button variant="outline" size="sm" onClick={() => selectCity(selectedAreaId, false)}><Minimize2 aria-hidden="true" /> Zoom out</Button>}
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white p-3 sm:p-5">
+            <div className="overflow-hidden rounded-lg border border-border bg-card p-3 sm:p-5">
               <svg
                 viewBox={formatMapViewBox(zoomLayout?.view ?? ncrOverview)}
                 className="mx-auto block h-auto w-full max-w-[340px]"
@@ -203,7 +203,7 @@ export function NcrMap() {
                       ref={isActive ? selectedPath : undefined}
                       d={area.d}
                       fill={isActive ? area.activeFill : area.fill}
-                      stroke={isActive ? '#0F172A' : '#FFFFFF'}
+                      stroke={isActive ? 'var(--map-active-outline)' : 'var(--card)'}
                       strokeWidth={isActive ? 3 : 1.5}
                       strokeLinejoin="round"
                       vectorEffect="non-scaling-stroke"
@@ -259,18 +259,18 @@ export function NcrMap() {
             </div>
             {isZoomed && (
               <div aria-live="polite" className="space-y-3">
-                <p className="text-xs text-slate-600">Marker positions are schematic. Click the city again to zoom out.</p>
+                <p className="text-xs text-muted-foreground">Marker positions are schematic. Click the city again to zoom out.</p>
                 {selectedBuilding ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-info-border bg-info-soft p-3">
                     <div>
-                      <p className="font-semibold text-slate-900">{selectedBuilding.name}</p>
-                      <p className="mt-1 text-xs text-slate-600">{selectedBuilding.address?.trim() || 'Address not reported'} · Data year {selectedBuilding.dataYear}</p>
+                      <p className="font-semibold text-foreground">{selectedBuilding.name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{selectedBuilding.address?.trim() || 'Address not reported'} · Data year {selectedBuilding.dataYear}</p>
                     </div>
-                    <a href={towerMapsUrl(selectedBuilding)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-blue-700 underline underline-offset-2">
+                    <a href={towerMapsUrl(selectedBuilding)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-info-ink underline underline-offset-2">
                       Google Maps <ExternalLink aria-hidden="true" className="size-3.5" /><span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </div>
-                ) : <p className="text-sm text-slate-600">{buildings.length ? 'Select a marker to see its address.' : 'No tower records in this city.'}</p>}
+                ) : <p className="text-sm text-muted-foreground">{buildings.length ? 'Select a marker to see its address.' : 'No tower records in this city.'}</p>}
               </div>
             )}
           </CardContent>

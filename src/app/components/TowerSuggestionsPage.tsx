@@ -13,9 +13,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from './ui/textarea';
 
 const statusStyle = {
-  pending: 'bg-amber-100 text-amber-900',
-  approved: 'bg-green-100 text-green-800',
-  rejected: 'bg-red-100 text-red-800',
+  pending: 'bg-warning-soft text-warning-ink',
+  approved: 'bg-success-soft text-success-ink',
+  rejected: 'bg-danger-soft text-danger-ink',
 };
 
 export function TowerSuggestionsPage({ canReview = false }: { canReview?: boolean }) {
@@ -50,12 +50,12 @@ export function TowerSuggestionsPage({ canReview = false }: { canReview?: boolea
     <section className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold text-slate-900">{canReview ? 'Review Suggestions' : 'My Submissions'}</h2>
-          <p className="mt-1 text-sm text-slate-600">{canReview ? 'Review proposed changes before they appear in tower records and reports.' : 'Track the tower corrections you’ve suggested.'}</p>
+          <h2 className="text-2xl font-semibold text-foreground">{canReview ? 'Review Suggestions' : 'My Submissions'}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{canReview ? 'Review proposed changes before they appear in tower records and reports.' : 'Track the tower corrections you’ve suggested.'}</p>
         </div>
         <label className="flex items-center gap-2 text-sm font-medium">
           Status
-          <select className="h-9 rounded-md border bg-white px-2" value={status} onChange={event => {
+          <select className="h-9 rounded-md border bg-card px-2" value={status} onChange={event => {
             setPage(0);
             setStatus(event.target.value as typeof status);
           }}>
@@ -64,16 +64,16 @@ export function TowerSuggestionsPage({ canReview = false }: { canReview?: boolea
           </select>
         </label>
       </div>
-      {notice && <p role="status" className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg border border-success-border bg-success-soft px-4 py-3 text-sm text-success-ink">{notice}</p>}
       {error ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-white p-4 text-sm">
-          <p role="alert" className="text-red-700">{error}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-4 text-sm">
+          <p role="alert" className="text-danger-ink">{error}</p>
           <Button variant="outline" size="sm" onClick={() => setRevision(current => current + 1)}>Try again</Button>
         </div>
       ) : !result ? (
-        <p role="status" className="text-sm text-slate-600">Loading suggestions…</p>
+        <p role="status" className="text-sm text-muted-foreground">Loading suggestions…</p>
       ) : result.suggestions.length === 0 ? (
-        <Card><CardContent className="space-y-3 p-6 text-sm text-slate-600">
+        <Card><CardContent className="space-y-3 p-6 text-sm text-muted-foreground">
           <p>{status === 'all' ? 'There are no submissions yet.' : `There are no ${status} suggestions.`}</p>
           {!canReview && <Button asChild variant="outline" size="sm"><Link to={dashboardLink('tower-data')}>Open Tower Directory</Link></Button>}
         </CardContent></Card>
@@ -86,7 +86,7 @@ export function TowerSuggestionsPage({ canReview = false }: { canReview?: boolea
                 <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
                   <div>
                     <CardTitle className="text-base">{suggestion.tower_name} · {suggestion.data_year}</CardTitle>
-                    <p className="mt-1 text-sm text-slate-600">{suggestionFields[suggestion.field].label} · Submitted {new Date(suggestion.created_at).toLocaleDateString()}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{suggestionFields[suggestion.field].label} · Submitted {new Date(suggestion.created_at).toLocaleDateString()}</p>
                   </div>
                   <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusStyle[suggestion.status]}`}>
                     {suggestionStatusLabels[suggestion.status]}
@@ -97,9 +97,9 @@ export function TowerSuggestionsPage({ canReview = false }: { canReview?: boolea
                     <div><dt className="text-muted-foreground">Value at submission</dt><dd className="break-words font-medium">{suggestion.original_value || 'Not reported'}</dd></div>
                     <div><dt className="text-muted-foreground">Proposed value</dt><dd className="break-words font-medium">{suggestion.proposed_value}</dd></div>
                   </dl>
-                  <p className="whitespace-pre-wrap break-words text-slate-700">{suggestion.reason}</p>
-                  {source && <a href={source} target="_blank" rel="noopener noreferrer" className="inline-block font-medium text-blue-700 underline underline-offset-4">View source</a>}
-                  {suggestion.review_note && <p className="whitespace-pre-wrap break-words border-t pt-3 text-slate-700"><span className="font-medium">Review note</span><br />{suggestion.review_note}</p>}
+                  <p className="whitespace-pre-wrap break-words text-foreground">{suggestion.reason}</p>
+                  {source && <a href={source} target="_blank" rel="noopener noreferrer" className="inline-block font-medium text-info-ink underline underline-offset-4">View source</a>}
+                  {suggestion.review_note && <p className="whitespace-pre-wrap break-words border-t pt-3 text-foreground"><span className="font-medium">Review note</span><br />{suggestion.review_note}</p>}
                   {canReview && suggestion.status === 'pending' && (
                     <div className="flex justify-end"><Button size="sm" onClick={() => setReviewing(suggestion)}>Review suggestion</Button></div>
                   )}
@@ -112,7 +112,7 @@ export function TowerSuggestionsPage({ canReview = false }: { canReview?: boolea
       {(page > 0 || result?.hasMore) && (
         <nav aria-label="Submission pages" className="flex items-center justify-end gap-3">
           <Button variant="outline" size="sm" disabled={page === 0 || !result} onClick={() => setPage(current => current - 1)}>Previous</Button>
-          <span className="text-sm text-slate-600">Page {page + 1}</span>
+          <span className="text-sm text-muted-foreground">Page {page + 1}</span>
           <Button variant="outline" size="sm" disabled={!result?.hasMore} onClick={() => setPage(current => current + 1)}>Next</Button>
         </nav>
       )}
@@ -159,7 +159,7 @@ function ReviewDialog({ suggestion, onClose, onReviewed }: {
           <span>Note to submitter <span className="font-normal text-muted-foreground">(optional)</span></span>
           <Textarea maxLength={1000} value={note} onChange={event => setNote(event.target.value)} disabled={saving !== null} />
         </label>
-        {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {error && <p role="alert" className="rounded-md bg-danger-soft p-3 text-sm text-danger-ink">{error}</p>}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={saving !== null}>Cancel</Button>
           <Button variant="outline" onClick={() => decide('rejected')} disabled={saving !== null}>{saving === 'rejected' ? 'Rejecting…' : 'Reject'}</Button>

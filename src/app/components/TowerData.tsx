@@ -127,16 +127,16 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
   };
 
   const SortIcon = ({ field }: { field: SortField }) => {
-    if (sortField !== field) return <ArrowUpDown className="w-4 h-4 ml-1 text-gray-400" />;
+    if (sortField !== field) return <ArrowUpDown className="w-4 h-4 ml-1 text-muted-foreground" />;
     return sortDirection === 'asc'
-      ? <ArrowUp className="w-4 h-4 ml-1 text-[#2563EB]" />
-      : <ArrowDown className="w-4 h-4 ml-1 text-[#2563EB]" />;
+      ? <ArrowUp className="w-4 h-4 ml-1 text-info-ink" />
+      : <ArrowDown className="w-4 h-4 ml-1 text-info-ink" />;
   };
 
   if (loading) {
     return (
       <div className="text-center py-12">
-        <p className="text-[#64748B]">Loading tower data...</p>
+        <p className="text-muted-foreground">Loading tower data...</p>
       </div>
     );
   }
@@ -144,8 +144,8 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
   if (error) {
     return (
       <div className="text-center py-12">
-        <Building2 className="w-12 h-12 text-[#CBD5E1] mx-auto mb-3" />
-        <p className="font-medium text-[#64748B]">{error}</p>
+        <Building2 className="w-12 h-12 text-muted-foreground/60 mx-auto mb-3" />
+        <p className="font-medium text-muted-foreground">{error}</p>
       </div>
     );
   }
@@ -154,22 +154,22 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Tower directory</h1>
-        <p className="mt-2 text-slate-600">Find condominium records by tower name, address, city, or data year.</p>
+        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Tower directory</h1>
+        <p className="mt-2 text-muted-foreground">Find condominium records by tower name, address, city, or data year.</p>
       </div>
 
-      <Card className="border-slate-200 shadow-sm">
+      <Card className="border-border shadow-sm">
         <CardContent className="space-y-3 p-4 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]">
-            <label className="grid gap-1.5 text-sm font-medium text-slate-800">
+            <label className="grid gap-1.5 text-sm font-medium text-foreground">
               Tower name or address
               <span className="relative">
-                <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+                <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input type="search" placeholder="Search towers" value={searchQuery} onChange={event => updateFilter('q', event.target.value)} className="h-10 pl-9" />
               </span>
             </label>
             <div className="grid gap-1.5">
-              <label htmlFor="tower-city" className="text-sm font-medium text-slate-800">City</label>
+              <label htmlFor="tower-city" className="text-sm font-medium text-foreground">City</label>
               <Select value={selectedRegion} onValueChange={value => updateFilter('city', value)}>
                 <SelectTrigger id="tower-city" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -179,7 +179,7 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
               </Select>
             </div>
             <div className="grid gap-1.5">
-              <label htmlFor="tower-year" className="text-sm font-medium text-slate-800">Data year</label>
+              <label htmlFor="tower-year" className="text-sm font-medium text-foreground">Data year</label>
               <Select value={selectedYear} onValueChange={value => updateFilter('year', value)}>
                 <SelectTrigger id="tower-year" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -189,7 +189,7 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
               </Select>
             </div>
             <div className="grid gap-1.5">
-              <label htmlFor="tower-occupancy" className="text-sm font-medium text-slate-800">Occupancy data</label>
+              <label htmlFor="tower-occupancy" className="text-sm font-medium text-foreground">Occupancy data</label>
               <Select value={occupancyFilter} onValueChange={value => updateFilter('occupancy', value)}>
                 <SelectTrigger id="tower-occupancy" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -205,29 +205,29 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="border-[#E2E8F0] shadow-sm hover:shadow-md transition-shadow">
+        <Card className="border-border shadow-sm hover:shadow-md transition-shadow">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-[#64748B] mb-1">Matching tower records</p>
-                <p className="text-3xl font-bold text-[#0F172A]">{totalTowers}</p>
+                <p className="text-sm text-muted-foreground mb-1">Matching tower records</p>
+                <p className="text-3xl font-bold text-foreground">{totalTowers}</p>
               </div>
-              <div className="w-14 h-14 bg-blue-50 rounded-xl flex items-center justify-center">
-                <Building2 className="w-7 h-7 text-[#2563EB]" />
+              <div className="w-14 h-14 bg-info-soft rounded-xl flex items-center justify-center">
+                <Building2 className="w-7 h-7 text-info-ink" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-[#E2E8F0] shadow-sm hover:shadow-md transition-shadow">
+        <Card className="border-border shadow-sm hover:shadow-md transition-shadow">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-[#64748B] mb-1">Average occupancy per tower</p>
-                <p className="text-3xl font-bold text-[#0F172A]">{averageOccupancy === 'Not reported' ? averageOccupancy : `${averageOccupancy}%`}</p>
+                <p className="text-sm text-muted-foreground mb-1">Average occupancy per tower</p>
+                <p className="text-3xl font-bold text-foreground">{averageOccupancy === 'Not reported' ? averageOccupancy : `${averageOccupancy}%`}</p>
               </div>
-              <div className="w-14 h-14 bg-green-50 rounded-xl flex items-center justify-center">
-                <TrendingUp className="w-7 h-7 text-[#22C55E]" />
+              <div className="w-14 h-14 bg-success-soft rounded-xl flex items-center justify-center">
+                <TrendingUp className="w-7 h-7 text-success-ink" />
               </div>
             </div>
           </CardContent>
@@ -235,25 +235,25 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
       </div>
 
       {/* Table */}
-      <Card className="border-[#E2E8F0] shadow-sm">
+      <Card className="border-border shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg">Tower records</CardTitle>
-          <p role="status" className="text-sm text-slate-600">Showing {Math.min(visibleCount, totalTowers)} of {totalTowers} records</p>
+          <p role="status" className="text-sm text-muted-foreground">Showing {Math.min(visibleCount, totalTowers)} of {totalTowers} records</p>
         </CardHeader>
         <CardContent>
           {filteredTowers.length === 0 ? (
             <div className="text-center py-16">
-              <Building2 className="w-16 h-16 text-[#CBD5E1] mx-auto mb-4" />
-              <p className="text-lg font-medium text-[#64748B]">No matching tower records</p>
-              <p className="text-sm text-[#94A3B8] mt-2">Try a different search or clear your filters.</p>
+              <Building2 className="w-16 h-16 text-muted-foreground/60 mx-auto mb-4" />
+              <p className="text-lg font-medium text-muted-foreground">No matching tower records</p>
+              <p className="text-sm text-muted-foreground mt-2">Try a different search or clear your filters.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <Table className="mobile-records">
                 <TableHeader>
-                  <TableRow className="hover:bg-transparent border-[#E2E8F0]">
+                  <TableRow className="hover:bg-transparent border-border">
                     <TableHead
-                      className="cursor-pointer select-none hover:bg-[#F8FAFC] transition-colors"
+                      className="cursor-pointer select-none hover:bg-background transition-colors"
                       onClick={() => handleSort('name')}
                     >
                       <div className="flex items-center">
@@ -262,7 +262,7 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
                       </div>
                     </TableHead>
                     <TableHead
-                      className="cursor-pointer select-none hover:bg-[#F8FAFC] transition-colors"
+                      className="cursor-pointer select-none hover:bg-background transition-colors"
                       onClick={() => handleSort('region')}
                     >
                       <div className="flex items-center">
@@ -275,7 +275,7 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
                     <TableHead className="text-center">Total Units</TableHead>
                     <TableHead className="text-center">Est. Population</TableHead>
                     <TableHead
-                      className="text-center cursor-pointer select-none hover:bg-[#F8FAFC] transition-colors"
+                      className="text-center cursor-pointer select-none hover:bg-background transition-colors"
                       onClick={() => handleSort('occupancy')}
                     >
                       <div className="flex items-center justify-center">
@@ -284,7 +284,7 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
                       </div>
                     </TableHead>
                     <TableHead
-                      className="text-center cursor-pointer select-none hover:bg-[#F8FAFC] transition-colors"
+                      className="text-center cursor-pointer select-none hover:bg-background transition-colors"
                       onClick={() => handleSort('dataYear')}
                     >
                       <div className="flex items-center justify-center">
@@ -299,30 +299,30 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
                   {filteredTowers.slice(0, visibleCount).map((tower) => (
                     <TableRow
                       key={tower.id}
-                      className="hover:bg-[#F8FAFC] transition-colors border-[#E2E8F0]"
+                      className="hover:bg-background transition-colors border-border"
                     >
-                      <TableCell data-label="Tower" className="font-medium text-[#0F172A]">{tower.name}</TableCell>
+                      <TableCell data-label="Tower" className="font-medium text-foreground">{tower.name}</TableCell>
                       <TableCell data-label="City"><CityBadge city={tower.region} /></TableCell>
-                      <TableCell data-label="Address" className="text-[#64748B]">{tower.address}</TableCell>
-                      <TableCell data-label="Floors" className="text-center text-[#64748B]">{tower.floors}</TableCell>
-                      <TableCell data-label="Total units" className="text-center text-[#64748B]">{tower.units}</TableCell>
-                      <TableCell data-label="Estimated population" className="text-center text-[#64748B]">
+                      <TableCell data-label="Address" className="text-muted-foreground">{tower.address}</TableCell>
+                      <TableCell data-label="Floors" className="text-center text-muted-foreground">{tower.floors}</TableCell>
+                      <TableCell data-label="Total units" className="text-center text-muted-foreground">{tower.units}</TableCell>
+                      <TableCell data-label="Estimated population" className="text-center text-muted-foreground">
                         {tower.estimatedPopulation?.toLocaleString() ?? 'Not reported'}
                       </TableCell>
                       <TableCell data-label="Occupancy" className="text-center">
                         <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
                           tower.occupancyRate === null
-                            ? 'bg-gray-100 text-gray-700'
+                            ? 'bg-muted text-foreground'
                             : parseFloat(tower.occupancyRate) >= 80
-                            ? 'bg-green-100 text-green-700'
+                            ? 'bg-success-soft text-success-ink'
                             : parseFloat(tower.occupancyRate) >= 60
-                            ? 'bg-yellow-100 text-yellow-700'
-                            : 'bg-red-100 text-red-700'
+                            ? 'bg-warning-soft text-warning-ink'
+                            : 'bg-danger-soft text-danger-ink'
                         }`}>
                           {tower.occupancyRate === null ? 'Not reported' : `${tower.occupancyRate}%`}
                         </span>
                       </TableCell>
-                      <TableCell data-label="Data year" className="text-center text-[#64748B]">{tower.dataYear}</TableCell>
+                      <TableCell data-label="Data year" className="text-center text-muted-foreground">{tower.dataYear}</TableCell>
                       {canSuggest && (
                         <TableCell data-label="Actions">
                           <Button variant="outline" size="sm" aria-label={`Suggest an update for ${tower.name}, ${tower.dataYear}`} onClick={() => setSuggesting(tower)}>

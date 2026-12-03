@@ -16,7 +16,7 @@ export function RegionCard({ region, population, occupancyRate, towers }: Region
       </CardHeader>
       <CardContent className="px-4 pb-4 pt-0 space-y-2">
         <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 text-gray-600">
+          <div className="flex items-center gap-2 text-muted-foreground">
             <Users className="w-3.5 h-3.5" />
             <span>Population</span>
           </div>
@@ -24,7 +24,7 @@ export function RegionCard({ region, population, occupancyRate, towers }: Region
         </div>
         
         <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 text-gray-600">
+          <div className="flex items-center gap-2 text-muted-foreground">
             <TrendingUp className="w-3.5 h-3.5" />
             <span>Occupancy</span>
           </div>
@@ -32,7 +32,7 @@ export function RegionCard({ region, population, occupancyRate, towers }: Region
         </div>
         
         <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 text-gray-600">
+          <div className="flex items-center gap-2 text-muted-foreground">
             <Building2 className="w-3.5 h-3.5" />
             <span>Towers</span>
           </div>
@@ -40,7 +40,7 @@ export function RegionCard({ region, population, occupancyRate, towers }: Region
         </div>
 
         <div className="pt-1">
-          <div className="w-full bg-gray-200 rounded-full h-1.5">
+          <div className="w-full bg-muted rounded-full h-1.5">
             <div 
               className="bg-blue-600 h-1.5 rounded-full transition-all"
               style={{ width: `${occupancyRate ?? 0}%` }}

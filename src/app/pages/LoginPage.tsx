@@ -1,4 +1,5 @@
 import { BrandMark } from '../components/BrandMark';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
@@ -53,8 +54,8 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-2">
-        <section className="relative hidden min-h-screen flex-col justify-between overflow-hidden bg-[#0F172A] p-10 text-white lg:flex xl:p-14">
+    <div className="min-h-screen bg-background lg:grid lg:grid-cols-2">
+        <section className="relative hidden min-h-screen flex-col justify-between overflow-hidden bg-sidebar p-10 text-sidebar-foreground lg:flex xl:p-14">
           <div aria-hidden="true" className="pointer-events-none absolute -right-40 top-24 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl" />
           <div className="relative z-10 flex items-center gap-3">
             <BrandMark className="h-12 w-12" />
@@ -77,24 +78,25 @@ export function LoginPage() {
           </div>
         </section>
 
-        <div className="flex min-h-screen flex-col items-center justify-center px-5 py-10 sm:px-10">
-          <div className="mb-8 flex items-center gap-3 lg:hidden"><BrandMark className="h-10 w-10" /><p className="text-sm font-semibold text-slate-800">NCR Condominium Monitor</p></div>
-          <Card className="w-full max-w-[440px] gap-0 rounded-2xl border border-slate-200 bg-white py-0 shadow-xl shadow-slate-200/50">
+        <div className="relative flex min-h-screen flex-col items-center justify-center px-5 pb-10 pt-20 sm:px-10">
+          <ThemeToggle className="absolute right-5 top-5 sm:right-8" />
+          <div className="mb-8 flex items-center gap-3 lg:hidden"><BrandMark className="h-10 w-10" /><p className="text-sm font-semibold text-foreground">NCR Condominium Monitor</p></div>
+          <Card className="w-full max-w-[440px] gap-0 rounded-2xl border border-border bg-card py-0 shadow-xl shadow-slate-200/50 dark:shadow-black/20">
             <CardHeader className="space-y-3 px-7 pb-7 pt-8 sm:px-9 sm:pt-9">
-              <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600"><LockKeyhole className="h-5 w-5" strokeWidth={1.7} /></div>
-              <CardTitle className="text-3xl font-semibold tracking-tight text-slate-900">Welcome back</CardTitle>
-              <CardDescription className="text-sm leading-relaxed text-slate-500">Sign in to explore your condominium data and insights.</CardDescription>
+              <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl border border-info-border bg-info-soft text-info-ink"><LockKeyhole className="h-5 w-5" strokeWidth={1.7} /></div>
+              <CardTitle className="text-3xl font-semibold tracking-tight text-foreground">Welcome back</CardTitle>
+              <CardDescription className="text-sm leading-relaxed text-muted-foreground">Sign in to explore your condominium data and insights.</CardDescription>
             </CardHeader>
             <CardContent className="px-7 pb-8 sm:px-9 sm:pb-9">
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-xs font-medium text-slate-700">Email address</Label>
-                  <div className="relative"><Mail className="pointer-events-none absolute left-3.5 top-4 h-4 w-4 text-slate-400" />
+                  <Label htmlFor="email" className="text-xs font-medium text-foreground">Email address</Label>
+                  <div className="relative"><Mail className="pointer-events-none absolute left-3.5 top-4 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="email"
                     type="email"
                     placeholder="you@example.com"
-                    className="h-12 rounded-lg border-slate-200 bg-white pl-10 text-sm shadow-sm focus-visible:border-blue-500 focus-visible:ring-blue-500/20"
+                    className="h-12 rounded-lg border-border bg-card pl-10 text-sm shadow-sm focus-visible:border-blue-500 focus-visible:ring-blue-500/20"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -104,11 +106,11 @@ export function LoginPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2"><Label htmlFor="password" className="text-xs font-medium text-slate-700">Password</Label>
-                    <button type="button" className="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline disabled:opacity-50" onClick={handlePasswordReset} disabled={resetLoading || loading || !!configError}>{resetLoading ? 'Sending…' : 'Forgot password?'}</button>
+                  <div className="flex items-center justify-between gap-2"><Label htmlFor="password" className="text-xs font-medium text-foreground">Password</Label>
+                    <button type="button" className="text-xs font-medium text-info-ink hover:text-info-ink hover:underline disabled:opacity-50" onClick={handlePasswordReset} disabled={resetLoading || loading || !!configError}>{resetLoading ? 'Sending…' : 'Forgot password?'}</button>
                   </div>
                   <div className="relative">
-                    <LockKeyhole className="pointer-events-none absolute left-3.5 top-4 h-4 w-4 text-slate-400" />
+                    <LockKeyhole className="pointer-events-none absolute left-3.5 top-4 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="password"
                       type={showPassword ? 'text' : 'password'}
@@ -117,14 +119,14 @@ export function LoginPage() {
                       onChange={(e) => setPassword(e.target.value)}
                       required
                       autoComplete="current-password"
-                      className="h-12 rounded-lg border-slate-200 bg-white pl-10 pr-12 text-sm shadow-sm focus-visible:border-blue-500 focus-visible:ring-blue-500/20"
+                      className="h-12 rounded-lg border-border bg-card pl-10 pr-12 text-sm shadow-sm focus-visible:border-blue-500 focus-visible:ring-blue-500/20"
                     />
                     <button
                       type="button"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                       aria-pressed={showPassword}
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-700 focus-visible:outline-blue-500"
+                      className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-blue-500"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -132,19 +134,19 @@ export function LoginPage() {
                 </div>
 
                 {error && (
-                  <div role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3">
+                  <div role="alert" className="text-sm text-danger-ink bg-danger-soft border border-danger-border rounded-lg p-3">
                     {error}
                   </div>
                 )}
 
                 {notice && (
-                  <div role="status" className="text-sm text-[#15803D] bg-green-50 border border-green-200 rounded-lg p-3">
+                  <div role="status" className="text-sm text-success-ink bg-success-soft border border-success-border rounded-lg p-3">
                     {notice}
                   </div>
                 )}
 
                 {configError && (
-                  <div className="text-sm text-[#B45309] bg-amber-50 border border-amber-200 rounded-md p-3">
+                  <div className="text-sm text-warning-ink bg-warning-soft border border-warning-border rounded-md p-3">
                     {configError}
                   </div>
                 )}
@@ -157,11 +159,11 @@ export function LoginPage() {
                   {loading ? 'Signing in…' : <>Sign in<ArrowRight className="h-4 w-4" /></>}
                 </Button>
 
-                <div className="border-t border-slate-100 pt-5 text-center text-xs leading-relaxed text-slate-500">
+                <div className="border-t border-border pt-5 text-center text-xs leading-relaxed text-muted-foreground">
                   New to the platform?{' '}
                   <button
                     type="button"
-                    className="font-semibold text-blue-600 hover:text-blue-800 hover:underline"
+                    className="font-semibold text-info-ink hover:text-info-ink hover:underline"
                     onClick={() => navigate('/signup')}
                   >
                     Create an account
@@ -170,7 +172,7 @@ export function LoginPage() {
               </form>
             </CardContent>
           </Card>
-          <p className="mt-6 text-center text-xs text-slate-400">NCR Condominium Monitor · Metro Manila</p>
+          <p className="mt-6 text-center text-xs text-muted-foreground">NCR Condominium Monitor · Metro Manila</p>
         </div>
     </div>
   );

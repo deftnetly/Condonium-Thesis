@@ -1,4 +1,8 @@
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark {
+  @media screen {
+    &:where(.dark, .dark *) { @slot; }
+  }
+}
 
 .mobile-workspace {
   --analytics-chart-height: 230px;
@@ -29,13 +33,13 @@
   .mobile-records, .mobile-records tbody { display: block; width: 100%; }
   .mobile-records thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .mobile-records tbody { display: grid; gap: 1rem; }
-  .mobile-records tr { display: block; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #fff; }
+  .mobile-records tr { display: block; padding: 1rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); }
   .mobile-records tr.hidden { display: none; }
   .mobile-records td { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; white-space: normal; overflow-wrap: anywhere; padding: .4rem 0; font-size: .875rem; }
-  .mobile-records td[data-label]::before { content: attr(data-label); flex-shrink: 0; color: #64748b; font-size: .75rem; }
+  .mobile-records td[data-label]::before { content: attr(data-label); flex-shrink: 0; color: var(--muted-foreground); font-size: .75rem; }
   .mobile-records td:first-child { font-size: 1rem; font-weight: 600; padding-bottom: .75rem; }
   .mobile-records td:first-child::before, .mobile-records td[data-label="Actions"]::before { display: none; }
-  .mobile-records td[data-label="Actions"] { padding-top: .75rem; border-top: 1px solid #f1f5f9; margin-top: .5rem; }
+  .mobile-records td[data-label="Actions"] { padding-top: .75rem; border-top: 1px solid var(--border); margin-top: .5rem; }
   .mobile-records td[data-label="Actions"] > div { flex-wrap: wrap; width: 100%; }
   .mobile-records td[data-label="Actions"] button { gap: .5rem; flex: 1; }
 }
@@ -45,7 +49,14 @@
   min-width: 0;
 }
 
+.analytics-chart .recharts-cartesian-axis-tick-value { fill: var(--muted-foreground); }
+.analytics-chart .recharts-cartesian-axis-line,
+.analytics-chart .recharts-cartesian-axis-tick-line,
+.analytics-chart .recharts-cartesian-grid line,
+.analytics-chart .recharts-tooltip-cursor { stroke: var(--border); }
+
 :root {
+  color-scheme: light;
   --font-size: 16px;
   --background: #F8FAFC;
   --foreground: #0F172A;
@@ -65,6 +76,18 @@
   --destructive-foreground: #ffffff;
   --success: #22C55E;
   --success-foreground: #ffffff;
+  --info-soft: #eff6ff;
+  --info-border: #bfdbfe;
+  --info-ink: #1d4ed8;
+  --success-soft: #f0fdf4;
+  --success-border: #bbf7d0;
+  --success-ink: #166534;
+  --warning-soft: #fffbeb;
+  --warning-border: #fde68a;
+  --warning-ink: #92400e;
+  --danger-soft: #fef2f2;
+  --danger-border: #fecaca;
+  --danger-ink: #b91c1c;
   --border: #E2E8F0;
   --input: transparent;
   --input-background: #F8FAFC;
@@ -77,6 +100,8 @@
   --chart-3: #F59E0B;
   --chart-4: #EF4444;
   --chart-5: #8B5CF6;
+  --chart-neutral: #CBD5E1;
+  --map-active-outline: #0F172A;
   --radius: 0.75rem;
   --sidebar: #0F172A;
   --sidebar-foreground: #F8FAFC;
@@ -88,41 +113,51 @@
   --sidebar-ring: #2563EB;
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --font-weight-medium: 500;
-  --font-weight-normal: 400;
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --background: #0c1422;
+    --foreground: #e9f0fb;
+    --card: #141f31;
+    --card-foreground: var(--foreground);
+    --popover: #1a273b;
+    --popover-foreground: var(--foreground);
+    --secondary: #26364c;
+    --secondary-foreground: var(--foreground);
+    --muted: #1c2a3e;
+    --muted-foreground: #a7b7ce;
+    --accent: #24354e;
+    --accent-foreground: var(--foreground);
+    --destructive: #be123c;
+    --border: #304158;
+    --input: #425671;
+    --input-background: #101b2d;
+    --switch-background: #405570;
+    --ring: #93c5fd;
+    --info-soft: #192f51;
+    --info-border: #365684;
+    --info-ink: #a9ceff;
+    --success-soft: #113429;
+    --success-border: #2b5d47;
+    --success-ink: #9deac4;
+    --warning-soft: #382c1a;
+    --warning-border: #66502e;
+    --warning-ink: #fbd990;
+    --danger-soft: #3a2332;
+    --danger-border: #704056;
+    --danger-ink: #fdb2c3;
+    --chart-1: #71a9ff;
+    --chart-2: #4ade80;
+    --chart-3: #fbbf24;
+    --chart-4: #fb7185;
+    --chart-5: #b095ff;
+    --chart-neutral: #7185a1;
+    --map-active-outline: #dce9fa;
+    --sidebar: #101a2b;
+    --sidebar-accent: #203149;
+    --sidebar-border: #283a52;
+    --sidebar-ring: #93c5fd;
+  }
 }
 
 @theme inline {
@@ -144,6 +179,18 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-info-border: var(--info-border);
+  --color-info-ink: var(--info-ink);
+  --color-success-soft: var(--success-soft);
+  --color-success-border: var(--success-border);
+  --color-success-ink: var(--success-ink);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-border: var(--warning-border);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-border: var(--danger-border);
+  --color-danger-ink: var(--danger-ink);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-input-background: var(--input-background);
