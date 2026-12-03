@@ -8,7 +8,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
-import { Plus, Edit, Trash2, Key, Search, Building2 } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Building2 } from 'lucide-react';
 import { TowersProvider, useTowers } from '../context/TowersContext';
 import { REGIONS, type Tower, type User } from '../data/mockData';
 import { TowerForm } from '../components/TowerForm';
@@ -17,6 +17,7 @@ import { towerErrorMessage } from '../data/towerValidation.mjs';
 import { getUsers } from '../data/userService';
 import { useDashboardSection } from '../data/dashboardNavigation';
 import { TowerData } from '../components/TowerData';
+import { UserPasswordResetButton } from '../components/UserPasswordResetButton';
 
 export function AdminDashboard() {
   return (
@@ -73,10 +74,6 @@ function AdminDashboardContent() {
     if (confirm('Are you sure you want to delete this user?')) {
       setUsers(users.filter(u => u.id !== id));
     }
-  };
-
-  const handleResetPassword = (user: User) => {
-    alert(`Password reset link sent to ${user.email}\n\nNew temporary password: password123`);
   };
 
   const towerYears = [...new Set(towers.map(tower => tower.dataYear))].sort((a, b) => b - a);
@@ -279,14 +276,7 @@ function AdminDashboardContent() {
                       <TableCell data-label="Created">{new Date(user.createdAt).toLocaleDateString()}</TableCell>
                       <TableCell data-label="Actions">
                         <div className="flex gap-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleResetPassword(user)}
-                            disabled={!user.email}
-                          >
-                            <Key className="w-4 h-4" /><span className="sm:hidden">Reset password</span>
-                          </Button>
+                          <UserPasswordResetButton name={user.name} email={user.email} />
                           <Button 
                             variant="outline" 
                             size="sm"
