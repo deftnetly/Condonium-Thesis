@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate } from 'react-router';
-import { AlertTriangle, LogOut, LayoutDashboard, Map, FileText, Users, Building, Database, Menu, X, Inbox, ClipboardCheck } from 'lucide-react';
+import { AlertTriangle, LogOut, LayoutDashboard, Map, FileText, Users, Building, Database, Menu, X, Inbox, ClipboardCheck, UserRound, Info } from 'lucide-react';
 import { dashboardLink, sectionsForRole } from '../data/dashboardNavigation';
 import { BrandMark } from './BrandMark';
 import { Button } from './ui/button';
@@ -26,6 +26,7 @@ const sectionIcons = {
   dashboard: LayoutDashboard, regions: Map, 'tower-data': Database,
   reports: FileText, towers: Building, users: Users,
   'my-submissions': Inbox, 'review-suggestions': ClipboardCheck,
+  profile: UserRound, about: Info,
 };
 
 const overviewActions = [
@@ -79,6 +80,7 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
             const isActive = activeTab === item.id;
             return <div key={item.id}>
               {item.id === 'towers' && <p className="px-3 pt-6 pb-3 text-sm font-medium text-slate-400">Administration</p>}
+              {item.id === 'profile' && <p className="px-3 pt-6 pb-3 text-sm font-medium text-slate-400">Account</p>}
               <Link
                 to={dashboardLink(item.id)}
                 aria-current={isActive ? 'page' : undefined}

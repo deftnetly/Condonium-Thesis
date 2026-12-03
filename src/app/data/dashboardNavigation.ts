@@ -6,6 +6,8 @@ export const dashboardSections = [
   { id: 'tower-data', label: 'Tower Directory' },
   { id: 'reports', label: 'Reports' },
   { id: 'my-submissions', label: 'My Submissions', role: 'customer' },
+  { id: 'profile', label: 'My Profile', role: 'customer' },
+  { id: 'about', label: 'About', role: 'customer' },
   { id: 'towers', label: 'Manage Towers', role: 'admin' },
   { id: 'users', label: 'Manage Users', role: 'admin' },
   { id: 'review-suggestions', label: 'Review Suggestions', role: 'admin' },

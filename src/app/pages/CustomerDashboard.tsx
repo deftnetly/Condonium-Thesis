@@ -6,6 +6,8 @@ import { StatisticsDashboard } from '../components/StatisticsDashboard';
 import { TowerData } from '../components/TowerData';
 import { TowersProvider } from '../context/TowersContext';
 import { TowerSuggestionsPage } from '../components/TowerSuggestionsPage';
+import { AboutSystemPage } from './AboutSystemPage';
+import { CustomerProfilePage } from './CustomerProfilePage';
 
 export function CustomerDashboard() {
   const activeTab = useDashboardSection();
@@ -19,6 +21,8 @@ export function CustomerDashboard() {
           {activeTab === 'tower-data' && <TowerData canSuggest />}
           {activeTab === 'reports' && <ReportsPage role="customer" />}
           {activeTab === 'my-submissions' && <TowerSuggestionsPage />}
+          {activeTab === 'profile' && <CustomerProfilePage />}
+          {activeTab === 'about' && <AboutSystemPage />}
         </div>
       </TowersProvider>
     </DashboardLayout>

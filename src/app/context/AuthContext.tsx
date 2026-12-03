@@ -9,6 +9,8 @@ export interface User {
   createdAt: string;
 }
 
+export const profileNameMaxLength = 100;
+
 interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
@@ -18,6 +20,7 @@ interface AuthContextType {
     password: string
   ) => Promise<{ success: boolean; error?: string; needsEmailConfirmation?: boolean }>;
   sendPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
+  updateProfileName: (name: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
   loading: boolean;
@@ -267,6 +270,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateProfileName = async (name: string): Promise<{ success: boolean; error?: string }> => {
+    if (!supabase) return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
+    if (user?.role !== 'customer') return { success: false, error: 'Sign in as a customer to edit your profile.' };
+
+    const trimmedName = name.trim();
+    if (!trimmedName || trimmedName.length > profileNameMaxLength) {
+      return { success: false, error: `Enter a display name between 1 and ${profileNameMaxLength} characters.` };
+    }
+
+    try {
+      const { data, error } = await withTimeout(
+        supabase.from('profiles')
+          .update({ name: trimmedName })
+          .eq('id', user.id)
+          .select('id, name')
+          .maybeSingle(),
+        'Profile update',
+      );
+      if (error) return { success: false, error: error.message };
+      if (!data) return { success: false, error: 'Your profile could not be updated. Sign in again and retry.' };
+
+      setUser(current => current?.id === data.id ? { ...current, name: data.name } : current);
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Unable to save your profile.' };
+    }
+  };
+
   const logout = async () => {
     await supabase?.auth.signOut();
     setUser(null);
@@ -274,7 +305,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, login, signup, sendPasswordReset, logout, isAuthenticated: !!user, loading, configError: supabaseConfigError }}
+      value={{ user, login, signup, sendPasswordReset, updateProfileName, logout, isAuthenticated: !!user, loading, configError: supabaseConfigError }}
     >
       {children}
     </AuthContext.Provider>
