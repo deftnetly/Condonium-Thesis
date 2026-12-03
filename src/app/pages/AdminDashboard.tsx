@@ -273,7 +273,7 @@ function AdminDashboardContent() {
                             ? 'bg-purple-100 text-purple-700' 
                             : 'bg-blue-100 text-blue-700'
                         }`}>
-                          {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                          {user.role === 'admin' ? 'Admin' : 'User'}
                         </span>
                       </TableCell>
                       <TableCell data-label="Created">{new Date(user.createdAt).toLocaleDateString()}</TableCell>

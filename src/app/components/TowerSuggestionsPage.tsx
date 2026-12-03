@@ -156,7 +156,7 @@ function ReviewDialog({ suggestion, onClose, onReviewed }: {
         </DialogHeader>
         <p className="break-words text-sm">Approving sets <strong>{suggestionFields[suggestion.field].label.toLowerCase()}</strong> to <strong>{suggestion.proposed_value}</strong>.</p>
         <label className="space-y-1 text-sm font-medium">
-          <span>Note to customer <span className="font-normal text-muted-foreground">(optional)</span></span>
+          <span>Note to submitter <span className="font-normal text-muted-foreground">(optional)</span></span>
           <Textarea maxLength={1000} value={note} onChange={event => setNote(event.target.value)} disabled={saving !== null} />
         </label>
         {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}

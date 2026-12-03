@@ -39,13 +39,13 @@ export function SignupPage() {
     const result = await signup(name, email, password);
 
     if (!result.success) {
-      setError(result.error ?? 'Unable to create customer account.');
+      setError(result.error ?? 'Unable to create user account.');
       setLoading(false);
       return;
     }
 
     if (result.needsEmailConfirmation) {
-      setNotice('Customer account created. Check the email inbox to confirm the account before signing in.');
+      setNotice('User account created. Check your email to confirm your account before signing in.');
       setLoading(false);
       return;
     }
@@ -58,16 +58,16 @@ export function SignupPage() {
       <Card className="w-full max-w-md shadow-xl border-0">
         <CardHeader className="space-y-3 text-center">
           <BrandMark className="mx-auto mb-2 h-16 w-16" />
-          <CardTitle className="text-2xl text-[#0F172A]">Create Customer Account</CardTitle>
+          <CardTitle className="text-2xl text-[#0F172A]">Create User Account</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Customer Name</Label>
+              <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
                 type="text"
-                placeholder="Enter customer name"
+                placeholder="Enter your name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 required
@@ -80,7 +80,7 @@ export function SignupPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="Enter customer email"
+                placeholder="Enter your email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 required
@@ -116,7 +116,7 @@ export function SignupPage() {
               <Input
                 id="confirmPassword"
                 type={showPassword ? 'text' : 'password'}
-                placeholder="Confirm customer password"
+                placeholder="Confirm your password"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 required

@@ -108,7 +108,7 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-slate-100 truncate" title={user?.name}>{user?.name}</p>
               <p className="mt-0.5 text-xs text-slate-400">
-                {isAdmin ? 'Administrator' : 'Customer account'}
+                {isAdmin ? 'Administrator' : 'User account'}
               </p>
             </div>
           </div>

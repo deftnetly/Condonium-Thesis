@@ -207,7 +207,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const trimmedEmail = email.trim();
 
     if (!trimmedName) {
-      return { success: false, error: 'Enter the customer name.' };
+      return { success: false, error: 'Enter your name.' };
     }
 
     try {
@@ -228,7 +228,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (error || !data.user?.email) {
         console.error('Signup failed:', error);
-        return { success: false, error: error?.message ?? 'Unable to create customer account.' };
+        return { success: false, error: error?.message ?? 'Unable to create user account.' };
       }
 
       const profilePayload = {
@@ -265,14 +265,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error('Signup failed:', error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unable to create customer account.',
+        error: error instanceof Error ? error.message : 'Unable to create user account.',
       };
     }
   };
 
   const updateProfileName = async (name: string): Promise<{ success: boolean; error?: string }> => {
     if (!supabase) return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
-    if (user?.role !== 'customer') return { success: false, error: 'Sign in as a customer to edit your profile.' };
+    if (user?.role !== 'customer') return { success: false, error: 'Sign in with a user account to edit your profile.' };
 
     const trimmedName = name.trim();
     if (!trimmedName || trimmedName.length > profileNameMaxLength) {

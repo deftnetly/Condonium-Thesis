@@ -488,7 +488,7 @@ function buildExportReport({
       ['Method', 'Estimated population uses 3.5 people per occupied unit; unreported occupancy excluded.'],
       ['Coverage', selectedYear === 'All' ? 'Annual records combined; towers may repeat across years.' : 'Selected Data Year'],
       ['Region', regionName],
-      ['Access', role === 'admin' ? 'Full admin report' : 'Customer summary report']
+      ['Access', role === 'admin' ? 'Full admin report' : 'User summary report']
     ],
     summary: [
       ['Estimated Population', totalPopulation?.toLocaleString() ?? 'Not reported'],

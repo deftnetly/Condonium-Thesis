@@ -75,7 +75,7 @@ export function CustomerProfilePage() {
           <CardContent>
             <dl className="space-y-4 text-sm">
               <div><dt className="text-slate-600">Sign-in email</dt><dd className="mt-1 break-words font-medium text-slate-900">{user.email}</dd></div>
-              <div><dt className="text-slate-600">Account type</dt><dd className="mt-1 font-medium text-slate-900">Customer</dd></div>
+              <div><dt className="text-slate-600">Account type</dt><dd className="mt-1 font-medium text-slate-900">User account</dd></div>
             </dl>
           </CardContent>
         </Card>
