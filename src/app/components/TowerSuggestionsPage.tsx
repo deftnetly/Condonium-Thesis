@@ -18,6 +18,14 @@ const statusStyle = {
   rejected: 'bg-danger-soft text-danger-ink',
 };
 
+function formatSubmission(suggestion: TowerSuggestion, showSubmitter: boolean) {
+  const date = new Date(suggestion.created_at).toLocaleDateString();
+  if (!showSubmitter) return `Submitted ${date}`;
+
+  const name = suggestion.submitter?.name?.trim();
+  return `${name ? `Submitted by ${name}` : 'Unknown submitter'} · ${date}`;
+}
+
 export function TowerSuggestionsPage({ canReview = false }: { canReview?: boolean }) {
   const { refreshTowers } = useTowers();
   const [status, setStatus] = useState<TowerSuggestionStatus | 'all'>(canReview ? 'pending' : 'all');
@@ -32,11 +40,11 @@ export function TowerSuggestionsPage({ canReview = false }: { canReview?: boolea
     let active = true;
     setResult(null);
     setError('');
-    getTowerSuggestions(page, status)
+    getTowerSuggestions(page, status, canReview)
       .then(result => { if (active) setResult(result); })
       .catch((error: Error) => { if (active) setError(error.message); });
     return () => { active = false; };
-  }, [page, status, revision]);
+  }, [page, status, revision, canReview]);
 
   const onReviewed = (decision: ReviewDecision) => {
     setReviewing(null);
@@ -84,9 +92,11 @@ export function TowerSuggestionsPage({ canReview = false }: { canReview?: boolea
             return (
               <Card key={suggestion.id}>
                 <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <CardTitle className="text-base">{suggestion.tower_name} · {suggestion.data_year}</CardTitle>
-                    <p className="mt-1 text-sm text-muted-foreground">{suggestionFields[suggestion.field].label} · Submitted {new Date(suggestion.created_at).toLocaleDateString()}</p>
+                    <p className="mt-1 break-words text-sm text-muted-foreground">
+                      {suggestionFields[suggestion.field].label} · {formatSubmission(suggestion, canReview)}
+                    </p>
                   </div>
                   <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusStyle[suggestion.status]}`}>
                     {suggestionStatusLabels[suggestion.status]}
@@ -152,7 +162,10 @@ function ReviewDialog({ suggestion, onClose, onReviewed }: {
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader className="text-left">
           <DialogTitle>Review suggestion</DialogTitle>
-          <DialogDescription>{suggestion.tower_name} · {suggestion.data_year}</DialogDescription>
+          <DialogDescription className="break-words">
+            {suggestion.tower_name} · {suggestion.data_year}<br />
+            {formatSubmission(suggestion, true)}
+          </DialogDescription>
         </DialogHeader>
         <p className="break-words text-sm">Approving sets <strong>{suggestionFields[suggestion.field].label.toLowerCase()}</strong> to <strong>{suggestion.proposed_value}</strong>.</p>
         <label className="space-y-1 text-sm font-medium">

@@ -2,7 +2,9 @@ import { supabase, supabaseConfigError } from '../lib/supabase';
 import type { Database, TowerSuggestionField, TowerSuggestionStatus } from '../lib/database.types';
 import type { Tower } from './mockData';
 
-export type TowerSuggestion = Database['public']['Tables']['tower_suggestions']['Row'];
+export type TowerSuggestion = Database['public']['Tables']['tower_suggestions']['Row'] & {
+  submitter?: { name: string | null } | null;
+};
 export type ReviewDecision = Exclude<TowerSuggestionStatus, 'pending'>;
 
 export const suggestionFields = {
@@ -31,9 +33,12 @@ export function sourceLink(value: string | null) {
 
 export const suggestionPageSize = 20;
 
-export async function getTowerSuggestions(page: number, status: TowerSuggestionStatus | 'all') {
+export async function getTowerSuggestions(
+  page: number, status: TowerSuggestionStatus | 'all', includeSubmitter = false,
+) {
   const client = getClient();
-  let query = client.from('tower_suggestions').select('*');
+  const columns = includeSubmitter ? '*, submitter:profiles!tower_suggestions_submitted_by_fkey(name)' : '*';
+  let query = client.from('tower_suggestions').select(columns);
   if (status !== 'all') query = query.eq('status', status);
   const offset = page * suggestionPageSize;
   const { data, error } = await query
