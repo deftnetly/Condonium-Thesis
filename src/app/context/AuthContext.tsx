@@ -172,7 +172,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      const redirectTo = `${window.location.origin}/reset-password`;
+      const siteUrl = import.meta.env.VITE_SITE_URL?.trim() || window.location.origin;
+      const redirectTo = new URL('/reset-password', siteUrl).href;
       const { error } = await withTimeout(
         supabase.auth.resetPasswordForEmail(trimmedEmail, { redirectTo }),
         'Password reset request'

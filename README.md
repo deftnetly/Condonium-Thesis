@@ -19,6 +19,21 @@
 
   Run `npm run dev` to start the development server.
 
+  ## Password reset links on other devices
+
+  Deploy the app to a public HTTPS address, such as `https://your-app.vercel.app`.
+  In Supabase **Authentication → URL Configuration**, set **Site URL** to that
+  address and add its exact `/reset-password` URL to **Redirect URLs**. If the
+  Reset Password email template is customized, use `{{ .ConfirmationURL }}`
+  as the link target so Supabase can verify the recovery token and redirect.
+
+  The app uses the current site address for reset links by default. To use the
+  public address even when requesting a reset from a local copy or another
+  deployment address, set `VITE_SITE_URL=https://your-app.vercel.app` in
+  `.env.local` or in the hosting project's build environment. Use the same
+  public address configured in Supabase, then restart Vite or redeploy. Request
+  a fresh reset email after saving these settings.
+
   ## Tower management
 
   Add Tower includes a searchable catalog of 272 entries from the eight supplied
