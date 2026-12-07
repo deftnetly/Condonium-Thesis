@@ -14,6 +14,11 @@ export const profileNameMaxLength = 100;
 interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signup: (name: string, email: string, password: string) => Promise<{
+    success: boolean;
+    error?: string;
+    needsEmailConfirmation?: boolean;
+  }>;
   sendPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
   updateProfileName: (name: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
@@ -189,6 +194,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const signup: AuthContextType['signup'] = async (name, email, password) => {
+    if (!supabase) return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
+
+    const trimmedName = name.trim();
+    if (!trimmedName || trimmedName.length > profileNameMaxLength) {
+      return { success: false, error: `Enter a name between 1 and ${profileNameMaxLength} characters.` };
+    }
+
+    try {
+      const { data, error } = await withTimeout(
+        supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/login`,
+            data: { name: trimmedName },
+          },
+        }),
+        'Sign up request'
+      );
+      if (error || !data.user?.email) {
+        return { success: false, error: error?.message ?? 'Unable to create your account.' };
+      }
+      if (!data.session) return { success: true, needsEmailConfirmation: true };
+
+      const profile = await getProfile(data.user.id, data.user.email);
+      if (!profile) {
+        await supabase.auth.signOut({ scope: 'local' });
+        return { success: false, error: 'Your account was created. Please try signing in.' };
+      }
+      setUser(profile);
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unable to create your account.',
+      };
+    }
+  };
+
   const updateProfileName = async (name: string): Promise<{ success: boolean; error?: string }> => {
     if (!supabase) return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
     if (user?.role !== 'customer') return { success: false, error: 'Sign in with a user account to edit your profile.' };
@@ -224,7 +269,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, login, sendPasswordReset, updateProfileName, logout, isAuthenticated: !!user, loading, configError: supabaseConfigError }}
+      value={{ user, login, signup, sendPasswordReset, updateProfileName, logout, isAuthenticated: !!user, loading, configError: supabaseConfigError }}
     >
       {children}
     </AuthContext.Provider>

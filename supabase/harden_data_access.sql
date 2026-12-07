@@ -1,6 +1,5 @@
 -- Apply after admin_profile_access.sql and tower_suggestions.sql (if used).
--- Replaces client access rules for the app tables and requires an accepted
--- Auth invitation to create a new user profile.
+-- Replaces client access rules and lets Supabase Auth create new customer profiles.
 begin;
 
 create table if not exists public.tower_catalog (
@@ -60,7 +59,7 @@ begin
   insert into public.profiles (id, name, role)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
+    left(coalesce(nullif(btrim(new.raw_user_meta_data->>'name'), ''), split_part(new.email, '@', 1)), 100),
     'customer'
   )
   on conflict (id) do nothing;
@@ -68,11 +67,10 @@ begin
 end;
 $$;
 
-drop trigger if exists on_auth_user_created_profile on auth.users;
-create trigger on_auth_user_created_profile
-  after insert or update of invited_at, email_confirmed_at on auth.users
+create or replace trigger on_auth_user_created_profile
+  after insert or update of email_confirmed_at on auth.users
   for each row
-  when (new.invited_at is not null and new.email_confirmed_at is not null)
+  when (new.email is not null and new.email_confirmed_at is not null)
   execute function public.handle_new_user_profile();
 
 revoke execute on function public.handle_new_user_profile() from public, anon, authenticated;

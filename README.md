@@ -19,12 +19,17 @@
 
   Run `npm run dev` to start the development server.
 
-  ## Invite-only accounts
+  ## Account registration
 
-  In Supabase **Authentication → Sign In / Providers**, turn off **Allow new
-  users to sign up** and enable **Confirm email** for the email provider. In
-  **Authentication → URL Configuration**, set **Site URL** to the public
-  production origin. After deploying the app and applying the data-access SQL
+  For immediate registration and sign-in, turn on **Allow new users to sign
+  up** and turn off **Confirm email** in Supabase **Authentication → Sign In /
+  Providers**. Supabase automatically creates a regular-user profile for new
+  accounts. Regular users can view saved tower records. The source catalog is
+  restricted to administrators.
+
+  To also support administrator-issued invitations, set **Site URL** to the
+  public production origin in **Authentication → URL Configuration**. After
+  deploying the app and applying the data-access SQL
   below, set the link in the **Invite user** email template to:
 
   ```html
@@ -33,10 +38,7 @@
 
   Send invitations from **Authentication → Users → Add user → Send
   invitation**. The app verifies the link and lets the recipient set a
-  password. Supabase creates their regular-user profile once they accept the
-  invitation. Existing profiles are kept. Review accounts created while
-  public registration was enabled and revoke access for accounts you do not
-  recognize.
+  password.
 
   ## Password reset links on other devices
 
@@ -57,8 +59,8 @@
 
   Apply `supabase/harden_data_access.sql` in Supabase after
   `admin_profile_access.sql` and `tower_suggestions.sql` if using suggestions.
-  It replaces the app's table access rules and limits new profiles to accepted
-  invitations.
+  It replaces the app's table access rules and creates regular-user profiles
+  from Supabase Auth.
   If the source catalog is available, run the local
   `supabase/private/tower_catalog_import.sql` in the same project to load it.
   Keep the source JSON and its import file out of version control and public
