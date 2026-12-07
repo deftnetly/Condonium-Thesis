@@ -74,7 +74,7 @@ If the browser does not open automatically, look for **Local:** in the command w
 ### 6. Sign in
 
 - Enter the email and password arranged with the project owner.
-- If you were told to register, choose **Create an account**. Registration creates a customer account. Confirm your email if the system asks you to.
+- If you need an account, ask the project administrator for an invitation. Open the invitation email and set your password, then sign in.
 - For password recovery, enter your email in the login form before choosing **Forgot password?**
 - If Manage Towers or Manage Users is missing, ask the owner to check your account role.
 

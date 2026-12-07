@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { REGIONS, type Region, type Tower } from '../data/mockData';
-import catalog from '../data/towerCatalog.json';
+import { getTowerCatalog } from '../data/towerService';
 import { parseTowerForm, towerErrorMessage } from '../data/towerValidation.mjs';
 
 export function TowerForm({ tower, onSave, onCancel, onBusyChange }: {
@@ -17,11 +17,27 @@ export function TowerForm({ tower, onSave, onCancel, onBusyChange }: {
     occupancyMode: tower?.occupiedUnits === null ? 'unknown' : 'units' });
   const [source, setSource] = useState('');
   const [query, setQuery] = useState('');
+  const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof getTowerCatalog>> | null>(null);
+  const [catalogError, setCatalogError] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const field = (key: keyof typeof form, value: string) => setForm(current => ({ ...current, [key]: value }));
   const selectClass = 'w-full rounded-md border border-border bg-card p-2 text-sm';
+  const addingTower = !tower;
+  const selectedEntry = catalog?.find(entry => String(entry.id) === source);
+
+  useEffect(() => {
+    if (!addingTower) return;
+
+    const controller = new AbortController();
+    getTowerCatalog(controller.signal).then(entries => {
+      if (!controller.signal.aborted) setCatalog(entries);
+    }).catch(() => {
+      if (!controller.signal.aborted) setCatalogError(true);
+    });
+    return () => controller.abort();
+  }, [addingTower]);
 
   return <form onSubmit={async event => {
     event.preventDefault();
@@ -35,23 +51,28 @@ export function TowerForm({ tower, onSave, onCancel, onBusyChange }: {
     finally { saving.current = false; setBusy(false); onBusyChange(false); }
   }} className="space-y-4">
     <fieldset disabled={busy} className="space-y-4">
-      {!tower && <div className="space-y-2 rounded-md bg-background p-3">
+      {addingTower && <div className="space-y-2 rounded-md bg-background p-3">
         <label className="block text-sm font-medium" htmlFor="catalog-search">Choose from your documents (optional)</label>
-        <Input id="catalog-search" placeholder="Search by name, city, or estimate year" value={query} onChange={e => setQuery(e.target.value)} />
-        <select aria-label="Document tower" className={selectClass} value={source} onChange={e => {
+        <Input id="catalog-search" placeholder="Search by name, city, or estimate year" disabled={!catalog?.length} value={query} onChange={e => setQuery(e.target.value)} />
+        <select aria-label="Document tower" className={selectClass} disabled={!catalog?.length} value={source} onChange={e => {
           setSource(e.target.value);
-          if (!e.target.value) return;
-          const entry = catalog[Number(e.target.value)];
+          const entry = catalog?.find(item => String(item.id) === e.target.value);
+          if (!entry) return;
           setForm({ name: entry.name, region: entry.region as Region, units: entry.units?.toString() ?? '',
             occupancy: String(entry.occupancy), occupancyMode: 'percent', address: entry.address ?? '', floors: entry.floors?.toString() ?? '', dataYear: String(entry.year) });
         }}>
           <option value="">Enter manually or select a listed tower</option>
-          {catalog.map((entry, index) => ({ entry, index })).filter(({ entry, index }) => String(index) === source ||
-            `${entry.name} ${entry.region} ${entry.year}`.toLowerCase().includes(query.toLowerCase())).map(({ entry, index }) =>
-            <option key={index} value={index}>{entry.region} — {entry.name} ({entry.year}: {entry.occupancy}%)</option>)}
+          {catalog?.filter(entry => String(entry.id) === source ||
+            `${entry.name} ${entry.region} ${entry.year}`.toLowerCase().includes(query.toLowerCase())).map(entry =>
+            <option key={entry.id} value={entry.id}>{entry.region} — {entry.name} ({entry.year}: {entry.occupancy}%)</option>)}
         </select>
-        <p className="text-xs text-muted-foreground">The selected year identifies the database record and its occupancy estimate. Review the values before saving.</p>
-        {source !== '' && <p className="text-xs text-muted-foreground">Data Year: {catalog[Number(source)].year}. Address and floors are filled from your matching city and year dataset. Review before saving.</p>}
+        <p role="status" className="text-xs text-muted-foreground">
+          {catalogError ? 'The document catalog is unavailable. You can still enter a tower manually.'
+            : !catalog ? 'Loading document catalog…'
+            : !catalog.length ? 'The document catalog is empty. You can still enter a tower manually.'
+            : 'The selected year identifies the database record and its occupancy estimate. Review the values before saving.'}
+        </p>
+        {selectedEntry && <p className="text-xs text-muted-foreground">Data Year: {selectedEntry.year}. Address and floors are filled from your matching city and year dataset. Review before saving.</p>}
       </div>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="space-y-2 text-sm">Tower name<Input required value={form.name} onChange={e => field('name', e.target.value)} /></label>

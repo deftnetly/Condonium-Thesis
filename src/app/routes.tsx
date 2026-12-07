@@ -1,7 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import { LoginPage } from './pages/LoginPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
-import { SignupPage } from './pages/SignupPage';
 import { CustomerDashboard } from './pages/CustomerDashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -32,12 +31,12 @@ export const router = createBrowserRouter([
     element: <LoginPage />
   },
   {
-    path: '/signup',
-    element: <SignupPage />
-  },
-  {
     path: '/reset-password',
     element: <ResetPasswordPage />
+  },
+  {
+    path: '/accept-invite',
+    element: <ResetPasswordPage invitation />
   },
   {
     path: '/dashboard',

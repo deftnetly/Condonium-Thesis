@@ -160,14 +160,7 @@ export function LoginPage() {
                 </Button>
 
                 <div className="border-t border-border pt-5 text-center text-xs leading-relaxed text-muted-foreground">
-                  New to the platform?{' '}
-                  <button
-                    type="button"
-                    className="font-semibold text-info-ink hover:text-info-ink hover:underline"
-                    onClick={() => navigate('/signup')}
-                  >
-                    Create an account
-                  </button>
+                  New users need an invitation from the project administrator.
                 </div>
               </form>
             </CardContent>

@@ -14,11 +14,6 @@ export const profileNameMaxLength = 100;
 interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  signup: (
-    name: string,
-    email: string,
-    password: string
-  ) => Promise<{ success: boolean; error?: string; needsEmailConfirmation?: boolean }>;
   sendPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
   updateProfileName: (name: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
@@ -144,7 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await supabase.auth.signOut();
         return {
           success: false,
-          error: 'Login worked, but no matching profile was found. Check the profiles table for this user.',
+          error: 'This account does not have app access. Contact the project administrator.',
         };
       }
 
@@ -194,83 +189,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const signup = async (
-    name: string,
-    email: string,
-    password: string
-  ): Promise<{ success: boolean; error?: string; needsEmailConfirmation?: boolean }> => {
-    if (!supabase) {
-      console.error(supabaseConfigError);
-      return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
-    }
-
-    const trimmedName = name.trim();
-    const trimmedEmail = email.trim();
-
-    if (!trimmedName) {
-      return { success: false, error: 'Enter your name.' };
-    }
-
-    try {
-      const { data, error } = await withTimeout(
-        supabase.auth.signUp({
-          email: trimmedEmail,
-          password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/login`,
-            data: {
-              name: trimmedName,
-              role: 'customer',
-            },
-          },
-        }),
-        'Sign up request'
-      );
-
-      if (error || !data.user?.email) {
-        console.error('Signup failed:', error);
-        return { success: false, error: error?.message ?? 'Unable to create user account.' };
-      }
-
-      const profilePayload = {
-        id: data.user.id,
-        name: trimmedName,
-        role: 'customer' as const,
-      };
-
-      if (data.session) {
-        const { error: profileError } = await withTimeout(
-          supabase.from('profiles').upsert(profilePayload, { onConflict: 'id' }),
-          'Profile creation request'
-        );
-
-        if (profileError) {
-          console.error('Profile creation failed:', profileError);
-          return {
-            success: false,
-            error: `Account created, but the profile was not saved: ${profileError.message}`,
-          };
-        }
-
-        const profile = await getProfile(data.user.id, data.user.email);
-
-        if (profile) {
-          setUser(profile);
-        }
-
-        return { success: true };
-      }
-
-      return { success: true, needsEmailConfirmation: true };
-    } catch (error) {
-      console.error('Signup failed:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unable to create user account.',
-      };
-    }
-  };
-
   const updateProfileName = async (name: string): Promise<{ success: boolean; error?: string }> => {
     if (!supabase) return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
     if (user?.role !== 'customer') return { success: false, error: 'Sign in with a user account to edit your profile.' };
@@ -306,7 +224,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, login, signup, sendPasswordReset, updateProfileName, logout, isAuthenticated: !!user, loading, configError: supabaseConfigError }}
+      value={{ user, login, sendPasswordReset, updateProfileName, logout, isAuthenticated: !!user, loading, configError: supabaseConfigError }}
     >
       {children}
     </AuthContext.Provider>

@@ -19,6 +19,25 @@
 
   Run `npm run dev` to start the development server.
 
+  ## Invite-only accounts
+
+  In Supabase **Authentication → Sign In / Providers**, turn off **Allow new
+  users to sign up** and enable **Confirm email** for the email provider. In
+  **Authentication → URL Configuration**, set **Site URL** to the public
+  production origin. After deploying the app and applying the data-access SQL
+  below, set the link in the **Invite user** email template to:
+
+  ```html
+  <a href="{{ .SiteURL }}/accept-invite#token_hash={{ .TokenHash }}">Accept invitation</a>
+  ```
+
+  Send invitations from **Authentication → Users → Add user → Send
+  invitation**. The app verifies the link and lets the recipient set a
+  password. Supabase creates their regular-user profile once they accept the
+  invitation. Existing profiles are kept. Review accounts created while
+  public registration was enabled and revoke access for accounts you do not
+  recognize.
+
   ## Password reset links on other devices
 
   Deploy the app to a public HTTPS address, such as `https://your-app.vercel.app`.
@@ -36,6 +55,16 @@
 
   ## Tower management
 
+  Apply `supabase/harden_data_access.sql` in Supabase after
+  `admin_profile_access.sql` and `tower_suggestions.sql` if using suggestions.
+  It replaces the app's table access rules and limits new profiles to accepted
+  invitations.
+  If the source catalog is available, run the local
+  `supabase/private/tower_catalog_import.sql` in the same project to load it.
+  Keep the source JSON and its import file out of version control and public
+  assets. The app reads the catalog from Supabase when an administrator opens
+  Add Tower. Manual entry remains available if the catalog has not been loaded.
+
   Add Tower includes a searchable catalog of 272 entries from the eight supplied
   2020–2026 city documents. Select an entry to fill its name, city, unit capacity,
   and estimated occupancy. Review the estimate year shown in the selector:
@@ -45,9 +74,10 @@
   and attribution columns are excluded. Addresses and floors for all 272 entries
   are matched from `DATA SETS CONDINIUM UNITS NCR.docx` by city, data year, and
   normalized tower name, with reviewed aliases for abbreviated names. The catalog
-  keeps matched source names in `detailsSourceNames`. Selecting a catalog entry
-  fills address and floors automatically. Unit counts and occupancy estimates
-  remain from the original city documents; missing capacity stays blank.
+  source file keeps matched source names in `detailsSourceNames`. Selecting a
+  catalog entry fills address and floors automatically. Unit counts and
+  occupancy estimates remain from the original city documents; missing
+  capacity stays blank.
   The existing database column `year_built` is retained
   for compatibility and mapped to `dataYear` in the app. Existing saved year
   values are preserved; use Edit Tower to correct records previously entered

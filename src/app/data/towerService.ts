@@ -12,6 +12,17 @@ type TowerRow = {
   year_built: number;
 };
 
+export async function getTowerCatalog(signal: AbortSignal) {
+  const { data, error } = await getSupabaseClient()
+    .from('tower_catalog')
+    .select('id, name, region, address, floors, units, occupancy, year')
+    .order('id')
+    .abortSignal(signal);
+
+  if (error) throw error;
+  return data ?? [];
+}
+
 // The existing database uses the legacy column name year_built.
 // It stores the record's data year, exposed throughout the app as dataYear.
 

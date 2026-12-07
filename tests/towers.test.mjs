@@ -23,8 +23,11 @@ test('reject invalid capacity, occupancy, names, and incomplete required fields'
     assert.throws(() => parseTowerForm({ ...form, ...changes }), JSON.stringify(changes));
   }
 });
-test('catalog retains all eight cities and estimate years without inventing missing capacity', () => {
-  const catalog = JSON.parse(fs.readFileSync(new URL('../src/app/data/towerCatalog.json', import.meta.url)));
+const catalogSource = new URL('../supabase/private/towerCatalog.json', import.meta.url);
+test('catalog retains all eight cities and estimate years without inventing missing capacity', {
+  skip: !fs.existsSync(catalogSource) && 'Local source catalog is available separately from the repository.',
+}, () => {
+  const catalog = JSON.parse(fs.readFileSync(catalogSource));
   assert.equal(catalog.length, 272);
   assert.equal(new Set(catalog.map(row => row.region)).size, 8);
   assert.deepEqual([...new Set(catalog.map(row => row.year))].sort(), [2020, 2021, 2022, 2023, 2024, 2025, 2026]);

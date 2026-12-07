@@ -9,17 +9,21 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 
-export function ResetPasswordPage() {
+export function ResetPasswordPage({ invitation = false }: { invitation?: boolean }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
+  const [inviteToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token_hash'));
+  const [invitedUserId, setInvitedUserId] = useState<string | null>(null);
+  const missingInvitation = invitation && !inviteToken;
   const navigate = useNavigate();
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (loading || notice || missingInvitation) return;
     setError('');
     setNotice('');
 
@@ -39,17 +43,41 @@ export function ResetPasswordPage() {
     }
 
     setLoading(true);
-    const { error: updateError } = await supabase.auth.updateUser({ password });
+    try {
+      if (invitation && inviteToken) {
+        if (!invitedUserId) {
+          const { data, error: inviteError } = await supabase.auth.verifyOtp({
+            token_hash: inviteToken,
+            type: 'invite',
+          });
+          if (inviteError || !data.session) {
+            setError('This invitation is invalid or expired. Ask the administrator for a new link.');
+            return;
+          }
+          setInvitedUserId(data.session.user.id);
+          window.history.replaceState(window.history.state, '', window.location.pathname);
+        } else {
+          const { data } = await supabase.auth.getSession();
+          if (data.session?.user.id !== invitedUserId) {
+            setError('Your invitation session ended. Use Forgot password on the sign-in page to set your password.');
+            return;
+          }
+        }
+      }
 
-    if (updateError) {
-      setError(updateError.message);
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) {
+        setError(updateError.message);
+        return;
+      }
+
+      await supabase.auth.signOut();
+      setNotice(invitation ? 'Invitation accepted. You can now sign in.' : 'Password updated. You can now sign in with your new password.');
+    } catch {
+      setError('Unable to set your password. Please try again.');
+    } finally {
       setLoading(false);
-      return;
     }
-
-    await supabase.auth.signOut();
-    setNotice('Password updated. You can now sign in with your new password.');
-    setLoading(false);
   };
 
   return (
@@ -58,7 +86,7 @@ export function ResetPasswordPage() {
       <Card className="w-full max-w-md shadow-xl border-0">
         <CardHeader className="space-y-3 text-center">
           <BrandMark className="mx-auto mb-2 h-16 w-16" />
-          <CardTitle className="text-2xl text-foreground">Reset Password</CardTitle>
+          <CardTitle className="text-2xl text-foreground">{invitation ? 'Accept Invitation' : 'Reset Password'}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -98,9 +126,9 @@ export function ResetPasswordPage() {
               />
             </div>
 
-            {error && (
-              <div className="text-sm text-danger-ink bg-danger-soft border border-danger-border rounded-md p-3">
-                {error}
+            {(error || missingInvitation) && (
+              <div role="alert" className="text-sm text-danger-ink bg-danger-soft border border-danger-border rounded-md p-3">
+                {error || 'Open the link in your invitation email. If you already accepted it, use Forgot password on the sign-in page.'}
               </div>
             )}
 
@@ -113,9 +141,9 @@ export function ResetPasswordPage() {
             <Button
               type="submit"
               className="w-full"
-              disabled={loading || !!notice}
+              disabled={loading || !!notice || missingInvitation}
             >
-              {loading ? 'Updating password...' : 'Update Password'}
+              {loading ? 'Updating password…' : invitation ? 'Set Password' : 'Update Password'}
             </Button>
 
             <Button

@@ -11,18 +11,25 @@ export type Database = {
           role: 'admin' | 'customer';
           created_at: string;
         };
-        Insert: {
-          id: string;
-          name: string;
-          role?: 'admin' | 'customer';
-          created_at?: string;
-        };
+        Insert: never;
         Update: {
-          id?: string;
           name?: string;
-          role?: 'admin' | 'customer';
-          created_at?: string;
         };
+        Relationships: [];
+      };
+      tower_catalog: {
+        Row: {
+          id: number;
+          name: string;
+          region: string;
+          address: string;
+          floors: number;
+          units: number | null;
+          occupancy: number;
+          year: number;
+        };
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       towers: {
