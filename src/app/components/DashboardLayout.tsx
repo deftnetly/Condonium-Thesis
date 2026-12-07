@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate } from 'react-router';
-import { AlertTriangle, LogOut, LayoutDashboard, Map, FileText, Users, Building, Database, Menu, X, Inbox, ClipboardCheck, UserRound, Info } from 'lucide-react';
+import { AlertTriangle, LogOut, LayoutDashboard, Map, FileText, Users, Building, Database, Menu, X, Inbox, ClipboardCheck, UserRound, Info, Compass } from 'lucide-react';
 import { dashboardLink, sectionsForRole } from '../data/dashboardNavigation';
 import { BrandMark } from './BrandMark';
+import { DashboardTour } from './DashboardTour';
 import { ThemeToggle } from './ThemeToggle';
 import { Button } from './ui/button';
 import {
@@ -40,16 +41,53 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const dismissedTour = useRef(false);
+  const main = useRef<HTMLElement>(null);
+  const role = user?.role ?? 'customer';
+  const tourStorageKey = user ? `ncr-monitor-guide-v1:${role}:${user.id}` : null;
+
+  useEffect(() => {
+    if (activeTab !== 'dashboard' || !tourStorageKey || dismissedTour.current) return;
+    try {
+      if (localStorage.getItem(tourStorageKey) === 'seen') return;
+    } catch {
+      // The guide is still available when browser storage is blocked.
+    }
+    setTourOpen(true);
+  }, [activeTab, tourStorageKey]);
+
+  const handleTourOpenChange = (open: boolean) => {
+    setTourOpen(open);
+    if (open) return;
+    dismissedTour.current = true;
+    if (!tourStorageKey) return;
+    try {
+      localStorage.setItem(tourStorageKey, 'seen');
+    } catch {
+      // Keep the dismissal for the current dashboard session.
+    }
+  };
+
+  const restoreTourFocus = (visitedSection: boolean) => {
+    if (visitedSection) {
+      main.current?.focus();
+      window.scrollTo(0, 0);
+      return;
+    }
+    const desktop = window.matchMedia('(min-width: 1024px)').matches;
+    document.getElementById(desktop ? 'desktop-system-guide' : 'mobile-system-guide')?.focus();
+  };
 
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = role === 'admin';
   const initials = (user?.name ?? 'User').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
 
-  const navItems = sectionsForRole(user?.role ?? 'customer');
+  const navItems = sectionsForRole(role);
   const activeSection = navItems.find(item => item.id === activeTab);
 
   return (
@@ -98,6 +136,18 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
               </Link>
             </div>;
           })}
+          <div className="mt-3 border-t border-sidebar-border pt-3">
+            <button
+              id="desktop-system-guide"
+              type="button"
+              aria-haspopup="dialog"
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+              onClick={() => { setMobileOpen(false); setTourOpen(true); }}
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-400/15 text-blue-300"><Compass aria-hidden="true" className="size-[18px]" /></span>
+              System guide
+            </button>
+          </div>
         </nav>
 
         {/* User Profile */}
@@ -156,7 +206,10 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
           <div className="flex items-center gap-3 px-4 py-2">
             <Button id="dashboard-menu-button" variant="ghost" size="icon" aria-label={mobileOpen ? 'Close menu' : 'Open menu'} aria-controls="dashboard-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(open => !open)}>{mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</Button>
             <span className="text-sm font-semibold text-foreground">{activeSection?.label}</span>
-            <ThemeToggle compact className="ml-auto" />
+            <Button id="mobile-system-guide" type="button" variant="ghost" size="sm" aria-haspopup="dialog" aria-label="System guide" className="ml-auto gap-1.5 text-info-ink" onClick={() => setTourOpen(true)}>
+              <Compass aria-hidden="true" /> Guide
+            </Button>
+            <ThemeToggle compact />
           </div>
           <nav aria-label="Explore data" className="grid grid-cols-4 border-t border-border px-1">
             {navItems.filter(item => !('role' in item)).map(item => {
@@ -169,10 +222,17 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
             })}
           </nav>
         </header>
-        <main className="mobile-workspace mx-auto min-w-0 max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
+        <main ref={main} tabIndex={-1} className="mobile-workspace mx-auto min-w-0 max-w-[1440px] space-y-6 p-4 outline-none sm:p-6 lg:p-8">
           {children}
         </main>
       </div>
+      <DashboardTour
+        role={role}
+        activeTab={activeTab}
+        open={tourOpen}
+        onOpenChange={handleTourOpenChange}
+        restoreFocus={restoreTourFocus}
+      />
     </div>
   );
 }
