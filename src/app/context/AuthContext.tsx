@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { signInWithAttemptLimit } from '../lib/loginAttempts';
 import { supabase, supabaseConfigError } from '../lib/supabase';
 
 export interface User {
@@ -119,29 +120,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
-    if (!supabase) {
+    const client = supabase;
+    if (!client) {
       console.error(supabaseConfigError);
       return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
     }
 
     try {
-      const { data, error } = await withTimeout(
-        supabase.auth.signInWithPassword({
-          email,
-          password,
-        }),
-        'Sign in request'
+      const { data, error } = await signInWithAttemptLimit(email, () =>
+        withTimeout(client.auth.signInWithPassword({ email, password }), 'Sign in request')
       );
 
-      if (error || !data.user?.email) {
-        console.error('Login failed:', error);
-        return { success: false, error: error?.message ?? 'Invalid email or password.' };
+      if (error || !data?.user?.email) {
+        return { success: false, error: error ?? 'Invalid email or password.' };
       }
 
       const profile = await getProfile(data.user.id, data.user.email);
 
       if (!profile) {
-        await supabase.auth.signOut();
+        await client.auth.signOut();
         return {
           success: false,
           error: 'This account does not have app access. Contact the project administrator.',

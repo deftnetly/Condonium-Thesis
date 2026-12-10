@@ -23,6 +23,7 @@ export function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading || resetLoading || configError) return;
     setError('');
     setNotice('');
     setLoading(true);
@@ -155,7 +156,7 @@ export function LoginPage() {
                 <Button
                   type="submit"
                   className="h-12 w-full gap-2 rounded-lg bg-blue-600 text-sm font-medium text-white shadow-sm shadow-blue-600/20 transition-colors hover:bg-blue-700"
-                  disabled={loading || !!configError}
+                  disabled={loading || resetLoading || !!configError}
                 >
                   {loading ? 'Signing in…' : <>Sign in<ArrowRight className="h-4 w-4" /></>}
                 </Button>
