@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { MobileSection } from './MobileSection';
 import { OccupancyCoverage } from './OccupancyCoverage';
+import { PrintableReport } from './PrintableReport';
 import { CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { analyticsTooltipStyles } from './ui/chart';
 import { Download, Printer, TrendingUp, Users, Building2, Percent, SlidersHorizontal } from 'lucide-react';
@@ -13,37 +15,11 @@ import { getDashboardStats } from '../data/dashboardStats';
 import { RegionComparisonCard } from './RegionComparisonCard';
 import { CityBadge } from './CityBadge';
 import { useTowers } from '../context/TowersContext';
+import { buildExportReport, getPopulationPerTower, reportTimestamp, REPORT_TYPES, type ExportFormat, type ReportType } from '../data/reportData';
+import { downloadReport } from '../data/reportFiles';
 
 type ReportsPageProps = {
   role: 'admin' | 'customer';
-};
-
-type ReportType = 'summary' | 'regional' | 'occupancy' | 'growth' | 'inventory';
-type ExportFormat = 'pdf' | 'excel' | 'csv';
-type ExportCell = string | number;
-
-type ExportTable = {
-  title: string;
-  headers: string[];
-  rows: ExportCell[][];
-};
-
-type ExportReport = {
-  title: string;
-  reportName: string;
-  filenameStem: string;
-  generatedAt: string;
-  metadata: Array<[string, string | number]>;
-  summary: Array<[string, string | number]>;
-  tables: ExportTable[];
-};
-
-const REPORT_TYPES: Record<ReportType, string> = {
-  summary: 'Population Summary',
-  regional: 'Regional Comparison',
-  occupancy: 'Tower Occupancy',
-  growth: 'Growth Trend',
-  inventory: 'Condo Inventory'
 };
 
 export function ReportsPage({ role }: ReportsPageProps) {
@@ -53,7 +29,18 @@ export function ReportsPage({ role }: ReportsPageProps) {
   const [reportType, setReportType] = useState<ReportType>('summary');
   const [exportFormat, setExportFormat] = useState<ExportFormat>('pdf');
   const [reportHistory, setReportHistory] = useState<Array<{ id: string; name: string; date: string; filters: string; status: string }>>([]);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
+  const [printTimestamp, setPrintTimestamp] = useState(reportTimestamp);
   const yearLabel = selectedYear === 'All' ? 'All Years' : String(selectedYear);
+  const regionLabel = selectedRegion === 'All' ? 'All Cities' : displayRegion(selectedRegion);
+  const exportLabel = exportFormat === 'excel' ? 'Excel' : exportFormat.toUpperCase();
+
+  useEffect(() => {
+    const preparePrint = () => flushSync(() => setPrintTimestamp(reportTimestamp()));
+    window.addEventListener('beforeprint', preparePrint);
+    return () => window.removeEventListener('beforeprint', preparePrint);
+  }, []);
 
   const towerStats = useMemo(() => getDashboardStats(towers, selectedYear, selectedRegion), [selectedRegion, selectedYear, towers]);
   const displayedRegions = towerStats.displayedStats.filter(region => region.towers > 0);
@@ -83,7 +70,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
       region: displayRegion(tower.region),
       units: tower.units,
       occupiedUnits: tower.occupiedUnits,
-      occupancy: tower.occupiedUnits === null ? 'Not reported' : ((tower.occupiedUnits / tower.units) * 100).toFixed(1)
+      occupancy: tower.occupiedUnits === null || tower.units <= 0 ? null : (tower.occupiedUnits / tower.units) * 100
     }));
 
   if (loading) {
@@ -103,46 +90,50 @@ export function ReportsPage({ role }: ReportsPageProps) {
     );
   }
 
-  const handleExport = (format = exportFormat) => {
-    const reportName = REPORT_TYPES[reportType];
-    const regionName = displayRegion(selectedRegion);
-    const generatedAt = new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' });
-    const report = buildExportReport({
-      reportName,
-      regionName,
-      selectedYear,
-      role,
-      reportType,
-      generatedAt,
-      totalPopulation,
-      totalTowers,
-      reportedTowers: towerStats.knownTowers,
-      missingTowers: towerStats.missingTowers,
-      averageOccupancy,
-      topRegion: topRegion ? displayRegion(topRegion.region) : 'None',
-      displayedRegions,
-      inventoryRows,
-      growthData
-    });
-    setReportHistory(current => [{ id: crypto.randomUUID(), name: `${reportName} · ${format.toUpperCase()}`, date: generatedAt, filters: `${yearLabel}, ${selectedRegion === 'All' ? 'All Cities' : selectedRegion}`, status: 'Exported' }, ...current]);
+  const prepareReport = (generatedAt: string) => buildExportReport({
+    regionName: regionLabel,
+    selectedYear,
+    role,
+    reportType,
+    generatedAt,
+    totalPopulation,
+    totalTowers,
+    reportedTowers: towerStats.knownTowers,
+    missingTowers: towerStats.missingTowers,
+    averageOccupancy,
+    topRegion: topRegion ? displayRegion(topRegion.region) : 'None',
+    displayedRegions,
+    inventoryRows,
+    growthData,
+  });
 
-    if (format === 'pdf') {
-      downloadPdf(report);
-      return;
-    }
-
-    if (format === 'excel') {
-      downloadExcel(report);
-      return;
-    }
-
-    if (format === 'csv') {
-      downloadCsv(buildCsvRows(report), `${report.filenameStem}.csv`);
+  const handleExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setExportError('');
+    const generatedAt = reportTimestamp();
+    try {
+      const report = prepareReport(generatedAt);
+      await downloadReport(report, exportFormat);
+      const entry = {
+        id: crypto.randomUUID(),
+        name: `${report.reportName} · ${exportLabel}`,
+        date: generatedAt,
+        filters: `${yearLabel}, ${regionLabel}`,
+        status: 'Exported',
+      };
+      setReportHistory(current => [entry, ...current]);
+    } catch (error) {
+      console.error('Report export failed:', error);
+      setExportError('The report could not be exported. Please try again.');
+    } finally {
+      setExporting(false);
     }
   };
 
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-6 [&_[data-slot=card]]:min-w-0">
+    <>
+    <div className="report-screen min-w-0 space-y-4 sm:space-y-6 [&_[data-slot=card]]:min-w-0">
       <div className="flex flex-col gap-4 rounded-2xl border border-info-border bg-gradient-to-r from-info-soft to-card p-4 text-foreground sm:gap-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
@@ -153,16 +144,16 @@ export function ReportsPage({ role }: ReportsPageProps) {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 print:hidden">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" className="gap-2 border-info-border bg-card text-info-ink hover:bg-info-soft hover:text-info-ink" onClick={() => window.print()}>
             <Printer className="h-4 w-4" />
-            Print
+            Print report
           </Button>
         </div>
       </div>
 
       <MobileSection summary={`${yearLabel} · ${selectedRegion === 'All' ? 'All cities' : selectedRegion} · Report options`}>
-      <Card className="gap-0 border-border py-0 shadow-sm print:hidden">
+      <Card className="gap-0 border-border py-0 shadow-sm">
         <CardHeader className="flex flex-row items-center gap-2 border-b border-border px-5 py-4"><SlidersHorizontal className="h-4 w-4 text-info-ink" /><CardTitle className="text-sm font-semibold">Customize your report</CardTitle></CardHeader>
         <CardContent className="p-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -186,11 +177,18 @@ export function ReportsPage({ role }: ReportsPageProps) {
               ))}
             </FilterSelect>
 
-            <FilterSelect label="Format" value={exportFormat} onValueChange={(value) => setExportFormat(value as ExportFormat)}>
+            <FilterSelect label="Export format" value={exportFormat} onValueChange={(value) => setExportFormat(value as ExportFormat)}>
               <SelectItem value="pdf">PDF</SelectItem>
               <SelectItem value="excel">Excel</SelectItem>
               <SelectItem value="csv">CSV</SelectItem>
             </FilterSelect>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+            {exportError && <p role="alert" className="mr-auto text-sm text-danger-ink">{exportError}</p>}
+            <Button size="sm" className="gap-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700" onClick={handleExport} disabled={exporting}>
+              <Download className="h-4 w-4" />
+              {exporting ? 'Exporting…' : `Export ${exportLabel}`}
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -251,13 +249,8 @@ export function ReportsPage({ role }: ReportsPageProps) {
 
       <Card>
         <CardHeader className="px-5 py-4">
-          <div className="flex items-center justify-between gap-3">
-            <div><CardTitle className="text-base font-semibold">{REPORT_TYPES[reportType]}</CardTitle><p className="mt-1 text-xs text-muted-foreground">{yearLabel} · {selectedRegion === 'All' ? 'All Cities' : selectedRegion} · {inventoryRows.length} tower records</p></div>
-            <Button size="sm" className="gap-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 print:hidden" onClick={() => handleExport()}>
-              <Download className="h-4 w-4" />
-              Export {exportFormat.toUpperCase()}
-            </Button>
-          </div>
+          <CardTitle className="text-base font-semibold">{REPORT_TYPES[reportType]}</CardTitle>
+          <p className="mt-1 text-xs text-muted-foreground">{yearLabel} · {regionLabel} · {inventoryRows.length} tower records</p>
         </CardHeader>
         <CardContent className="px-5 pb-5 pt-0">
           {reportType === 'inventory' || reportType === 'occupancy' ? (
@@ -281,7 +274,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
                     <TableCell><CityBadge city={tower.region} /></TableCell>
                     <TableCell className="text-right">{tower.units.toLocaleString()}</TableCell>
                     <TableCell className="text-right">{tower.occupiedUnits?.toLocaleString() ?? 'Not reported'}</TableCell>
-                    <TableCell className="text-right">{tower.occupancy === 'Not reported' ? tower.occupancy : `${tower.occupancy}%`}</TableCell>
+                    <TableCell className="text-right">{tower.occupancy === null ? 'Not reported' : `${tower.occupancy.toFixed(1)}%`}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -351,6 +344,8 @@ export function ReportsPage({ role }: ReportsPageProps) {
         </Card>
       )}
     </div>
+    <PrintableReport report={prepareReport(printTimestamp)} occupancy={occupancyData} />
+    </>
   );
 }
 
@@ -365,11 +360,12 @@ function FilterSelect({
   onValueChange: (value: string) => void;
   children: React.ReactNode;
 }) {
+  const id = useId();
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-medium text-foreground">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-foreground">{label}</label>
       <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger className="h-10 w-full rounded-lg border-border bg-muted/50 text-sm">
+        <SelectTrigger id={id} className="h-10 w-full rounded-lg border-border bg-muted/50 text-sm">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>{children}</SelectContent>
@@ -402,394 +398,6 @@ function ReportStat({
       </CardContent>
     </Card>
   );
-}
-
-function buildExportReport({
-  reportName,
-  regionName,
-  selectedYear,
-  role,
-  reportType,
-  generatedAt,
-  totalPopulation,
-  totalTowers,
-  reportedTowers,
-  missingTowers,
-  averageOccupancy,
-  topRegion,
-  displayedRegions,
-  inventoryRows,
-  growthData
-}: {
-  reportName: string;
-  regionName: string;
-  selectedYear: number | 'All';
-  role: 'admin' | 'customer';
-  reportType: ReportType;
-  generatedAt: string;
-  totalPopulation: number | null;
-  totalTowers: number;
-  reportedTowers: number;
-  missingTowers: number;
-  averageOccupancy: number | null;
-  topRegion: string;
-  displayedRegions: Array<{ region: Region; population: number; towers: number; occupancyRate: number; unitsWithOccupancy: number }>;
-  inventoryRows: Array<{ name: string; region: string; dataYear: number; units: number; occupiedUnits: number | null; occupancy: string }>;
-  growthData: Array<{ year: string; population: number | null }>;
-}): ExportReport {
-  const regionalTable: ExportTable = {
-    title: 'Regional Breakdown',
-    headers: ['Region', 'Population', 'Towers', 'Occupancy', 'Population / Tower'],
-    rows: displayedRegions.map((region) => [
-      displayRegion(region.region),
-      region.unitsWithOccupancy ? region.population : 'Not reported',
-      region.towers,
-      region.unitsWithOccupancy ? `${region.occupancyRate.toFixed(1)}%` : 'Not reported',
-      region.unitsWithOccupancy ? getPopulationPerTower(region.population, region.towers) : 'Not reported'
-    ])
-  };
-
-  const tables: ExportTable[] = [];
-
-  if (reportType === 'inventory' || reportType === 'occupancy') {
-    tables.push({
-      title: reportType === 'inventory' ? 'Condo Inventory' : 'Tower Occupancy',
-      headers: ['Tower', 'Region', 'Data Year', 'Units', 'Occupied Units', 'Occupancy'],
-      rows: inventoryRows.map((tower) => [
-        tower.name,
-        tower.region,
-        tower.dataYear,
-        tower.units,
-        tower.occupiedUnits ?? 'Not reported',
-        tower.occupancy === 'Not reported' ? tower.occupancy : `${tower.occupancy}%`
-      ])
-    });
-  }
-
-  if (reportType === 'growth') {
-    tables.push({
-      title: 'Growth Trend',
-      headers: ['Year', 'Population'],
-      rows: growthData.map((item) => [item.year, item.population ?? 'Not reported'])
-    });
-  }
-
-  if (reportType !== 'inventory' && reportType !== 'occupancy') {
-    tables.push(regionalTable);
-  }
-
-  return {
-    title: 'NCR Condominium Population Monitoring System',
-    reportName,
-    filenameStem: `${slugify(reportName)}-${selectedYear}-${slugify(regionName)}`,
-    generatedAt,
-    metadata: [
-      ['Generated', generatedAt],
-      ['Data Year', selectedYear === 'All' ? 'All Years' : selectedYear],
-      ['Method', 'Estimated population uses 3.5 people per occupied unit; unreported occupancy excluded.'],
-      ['Coverage', selectedYear === 'All' ? 'Annual records combined; towers may repeat across years.' : 'Selected Data Year'],
-      ['Region', regionName],
-      ['Access', role === 'admin' ? 'Full admin report' : 'User summary report']
-    ],
-    summary: [
-      ['Estimated Population', totalPopulation?.toLocaleString() ?? 'Not reported'],
-      ['Tower Records', totalTowers.toLocaleString()],
-      ['Records Reporting Occupancy', reportedTowers.toLocaleString()],
-      ['Records Missing Occupancy', missingTowers.toLocaleString()],
-      ['Occupancy Rate', averageOccupancy === null ? 'Not reported' : `${averageOccupancy.toFixed(1)}%`],
-      ['Top Region', topRegion]
-    ],
-    tables
-  };
-}
-
-function downloadPdf(report: ExportReport) {
-  const blob = createPdfBlob(report);
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${report.filenameStem}.pdf`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
-function buildCsvRows(report: ExportReport) {
-  const rows: ExportCell[][] = [
-    [report.title],
-    [`${report.reportName} Report`],
-    [],
-    ...report.metadata,
-    [],
-    ['Summary'],
-    ...report.summary,
-    []
-  ];
-
-  report.tables.forEach((table, index) => {
-    if (index > 0) rows.push([]);
-    rows.push([table.title]);
-    rows.push(table.headers);
-    rows.push(...table.rows);
-  });
-
-  return rows;
-}
-
-function downloadCsv(rows: ExportCell[][], filename: string) {
-  const csv = rows
-    .map((row) => row.map((value) => escapeCsvValue(String(value ?? ''))).join(','))
-    .join('\n');
-  downloadBlob(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' }), filename);
-}
-
-function downloadExcel(report: ExportReport) {
-  const html = `<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <style>
-    body { font-family: Arial, sans-serif; color: #0F172A; }
-    h1 { font-size: 20px; margin: 0 0 4px; }
-    h2 { font-size: 16px; margin: 0 0 16px; color: #2563EB; }
-    table { border-collapse: collapse; margin: 0 0 18px; width: 100%; }
-    th { background: #2563EB; color: #FFFFFF; font-weight: 700; }
-    th, td { border: 1px solid #CBD5E1; padding: 8px; mso-number-format: "\\@"; }
-    .meta td:first-child, .summary td:first-child { background: #F8FAFC; font-weight: 700; width: 220px; }
-    .section { background: #E2E8F0; font-weight: 700; }
-  </style>
-</head>
-<body>
-  <h1>${escapeHtml(report.title)}</h1>
-  <h2>${escapeHtml(report.reportName)} Report</h2>
-  ${renderHtmlTable('Report Details', ['Field', 'Value'], report.metadata, 'meta')}
-  ${renderHtmlTable('Summary', ['Metric', 'Value'], report.summary, 'summary')}
-  ${report.tables.map((table) => renderHtmlTable(table.title, table.headers, table.rows)).join('')}
-</body>
-</html>`;
-
-  downloadBlob(
-    new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' }),
-    `${report.filenameStem}.xls`
-  );
-}
-
-function escapeCsvValue(value: string) {
-  if (/[",\n]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-
-  return value;
-}
-
-function getPopulationPerTower(population: number, towers: number) {
-  return towers > 0 ? Math.round(population / towers) : 0;
-}
-
-function createPdfBlob(report: ExportReport) {
-  const pageWidth = 792;
-  const pageHeight = 612;
-  const margin = 42;
-  const contentWidth = pageWidth - margin * 2;
-  const pages: string[][] = [];
-  let commands: string[] = [];
-  let y = pageHeight - margin;
-
-  const addPage = () => {
-    if (commands.length > 0) {
-      pages.push(commands);
-    }
-    commands = [];
-    y = pageHeight - margin;
-    drawText(report.title, margin, y, 9, false, '#64748B');
-    drawText(`${report.reportName} Report`, margin, y - 22, 18, true, '#0F172A');
-    drawText(`Generated ${report.generatedAt}`, pageWidth - margin - 190, y, 9, false, '#64748B');
-    y -= 54;
-  };
-
-  const ensureSpace = (height: number) => {
-    if (y - height < margin) {
-      addPage();
-    }
-  };
-
-  const drawText = (text: string, x: number, baseline: number, size = 10, bold = false, color = '#0F172A') => {
-    commands.push(`${hexToRgb(color).join(' ')} rg`);
-    commands.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x} ${baseline} Td (${escapePdfText(text)}) Tj ET`);
-  };
-
-  const drawRect = (x: number, top: number, width: number, height: number, color: string) => {
-    commands.push(`${hexToRgb(color).join(' ')} rg`);
-    commands.push(`${x} ${top - height} ${width} ${height} re f`);
-  };
-
-  const drawTable = (table: ExportTable) => {
-    const widths = getPdfColumnWidths(table.headers, contentWidth);
-    const rowHeight = 22;
-    ensureSpace(44 + rowHeight * Math.min(table.rows.length + 1, 4));
-    drawText(table.title, margin, y, 12, true);
-    y -= 18;
-    drawRect(margin, y + 6, contentWidth, rowHeight, '#2563EB');
-    drawPdfRow(table.headers, widths, y, true);
-    y -= rowHeight;
-
-    table.rows.forEach((row, rowIndex) => {
-      ensureSpace(rowHeight + 12);
-      if (rowIndex % 2 === 0) {
-        drawRect(margin, y + 6, contentWidth, rowHeight, '#F8FAFC');
-      }
-      drawPdfRow(row, widths, y);
-      y -= rowHeight;
-    });
-    y -= 12;
-  };
-
-  const drawPdfRow = (row: ExportCell[], widths: number[], baseline: number, isHeader = false) => {
-    let x = margin;
-    row.forEach((cell, index) => {
-      const value = formatExportCell(cell);
-      const width = widths[index] ?? 110;
-      drawText(truncateText(value, Math.max(8, Math.floor(width / 5.4))), x + 8, baseline - 8, 9, isHeader, isHeader ? '#FFFFFF' : '#0F172A');
-      x += width;
-    });
-  };
-
-  addPage();
-
-  drawTable({
-    title: 'Report Details',
-    headers: ['Field', 'Value'],
-    rows: report.metadata
-  });
-
-  drawTable({
-    title: 'Summary',
-    headers: ['Metric', 'Value'],
-    rows: report.summary
-  });
-
-  report.tables.forEach(drawTable);
-
-  if (commands.length > 0) {
-    pages.push(commands);
-  }
-
-  const objects: string[] = [];
-  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
-  objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
-  objects[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>';
-
-  const pageObjectNumbers: number[] = [];
-  pages.forEach((pageCommands, pageIndex) => {
-    const contentObjectNumber = 5 + pageIndex * 2;
-    const pageObjectNumber = 6 + pageIndex * 2;
-    pageObjectNumbers.push(pageObjectNumber);
-
-    const footer = [
-      '0.39 0.45 0.55 rg',
-      `BT /F1 8 Tf ${margin} 24 Td (Page ${pageIndex + 1} of ${pages.length}) Tj ET`
-    ];
-    const content = [...pageCommands, ...footer].join('\n');
-
-    objects[contentObjectNumber] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
-    objects[pageObjectNumber] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentObjectNumber} 0 R >>`;
-  });
-
-  objects[2] = `<< /Type /Pages /Kids [${pageObjectNumbers.map((number) => `${number} 0 R`).join(' ')}] /Count ${pages.length} >>`;
-
-  let pdf = '%PDF-1.4\n';
-  const offsets = [0];
-
-  objects.forEach((object, index) => {
-    if (!object) return;
-    offsets[index] = pdf.length;
-    pdf += `${index} 0 obj\n${object}\nendobj\n`;
-  });
-
-  const xrefOffset = pdf.length;
-  const maxObjectNumber = objects.length - 1;
-  pdf += `xref\n0 ${maxObjectNumber + 1}\n`;
-  pdf += '0000000000 65535 f \n';
-
-  for (let index = 1; index <= maxObjectNumber; index += 1) {
-    const offset = offsets[index] ?? 0;
-    pdf += `${offset.toString().padStart(10, '0')} 00000 n \n`;
-  }
-
-  pdf += `trailer\n<< /Size ${maxObjectNumber + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
-
-  return new Blob([pdf], { type: 'application/pdf' });
-}
-
-function escapePdfText(text: string) {
-  return text
-    .normalize('NFKD')
-    .replace(/[^\x20-\x7E]/g, '')
-    .replace(/\\/g, '\\\\')
-    .replace(/\(/g, '\\(')
-    .replace(/\)/g, '\\)');
-}
-
-function getPdfColumnWidths(headers: string[], contentWidth: number) {
-  if (headers.length === 6 && headers[0] === 'Tower') return [contentWidth * 0.32, contentWidth * 0.18, contentWidth * 0.12, contentWidth * 0.1, contentWidth * 0.14, contentWidth * 0.14];
-  if (headers.length === 2) return [180, contentWidth - 180];
-  if (headers.length === 5 && headers[0] === 'Tower') return [270, 130, 90, 120, 100];
-  if (headers.length === 5) return [180, 140, 90, 120, 170];
-
-  return headers.map(() => contentWidth / headers.length);
-}
-
-function renderHtmlTable(title: string, headers: string[], rows: ExportCell[][], className = '') {
-  return `<table class="${className}">
-    <tr><td class="section" colspan="${headers.length}">${escapeHtml(title)}</td></tr>
-    <tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')}</tr>
-    ${rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(formatExportCell(cell))}</td>`).join('')}</tr>`).join('')}
-  </table>`;
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
-function formatExportCell(value: ExportCell) {
-  return typeof value === 'number' ? value.toLocaleString() : value;
-}
-
-function truncateText(value: string, maxLength: number) {
-  return value.length > maxLength ? `${value.slice(0, Math.max(0, maxLength - 3))}...` : value;
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function hexToRgb(hex: string) {
-  const normalized = hex.replace('#', '');
-  const red = parseInt(normalized.slice(0, 2), 16) / 255;
-  const green = parseInt(normalized.slice(2, 4), 16) / 255;
-  const blue = parseInt(normalized.slice(4, 6), 16) / 255;
-
-  return [red.toFixed(2), green.toFixed(2), blue.toFixed(2)];
-}
-
-function slugify(text: string) {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
 }
 
 function displayRegion(region: string) {

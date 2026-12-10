@@ -91,7 +91,7 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
   const activeSection = navItems.find(item => item.id === activeTab);
 
   return (
-    <div className="min-h-screen flex bg-background" onKeyDown={event => {
+    <div className={`min-h-screen flex bg-background${activeTab === 'reports' ? ' report-print-layout' : ''}`} onKeyDown={event => {
       if (event.key === 'Escape' && mobileOpen) {
         setMobileOpen(false);
         document.getElementById('dashboard-menu-button')?.focus();
@@ -201,7 +201,7 @@ export function DashboardLayout({ children, activeTab }: DashboardLayoutProps) {
       </aside>
 
       {/* Main Content */}
-      <div className="min-w-0 flex-1 lg:ml-64">
+      <div className="dashboard-content min-w-0 flex-1 lg:ml-64">
         <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur lg:hidden">
           <div className="flex items-center gap-3 px-4 py-2">
             <Button id="dashboard-menu-button" variant="ghost" size="icon" aria-label={mobileOpen ? 'Close menu' : 'Open menu'} aria-controls="dashboard-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(open => !open)}>{mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</Button>

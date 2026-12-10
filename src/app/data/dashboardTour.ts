@@ -56,7 +56,7 @@ const sharedSteps: readonly DashboardTourStep[] = [
     instructions: [
       'Under Customize your report, select a Data Year and City. On a phone, expand Report options first.',
       'Choose a Report Type such as Population Summary or Condo Inventory and review the preview and coverage.',
-      'Choose PDF, Excel, or CSV under Format, then select the matching Export button. Use Print to print the report page.',
+      'Choose PDF, Excel, or CSV under Export format, then select Export. Use Print report for a paper copy.',
     ],
     section: 'reports',
   },

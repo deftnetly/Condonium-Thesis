@@ -32,6 +32,66 @@
   .mobile-workspace h2 { font-size: 1.375rem; line-height: 1.4; }
 }
 
+.report-print { display: none; }
+
+@page reports { margin: 14mm; }
+
+@media print {
+  body:has(.report-print-layout) { background: white; }
+  .report-print-layout {
+    display: block;
+    min-height: 0;
+    background: white;
+  }
+  .report-print-layout > :not(.dashboard-content),
+  .report-print-layout .dashboard-content > header,
+  .report-screen { display: none; }
+  .report-print-layout .dashboard-content { margin: 0; }
+  .report-print-layout main { max-width: none; padding: 0; }
+
+  .report-print {
+    display: block;
+    page: reports;
+    color: #0f172a;
+    font-size: 9pt;
+    line-height: 1.4;
+    print-color-adjust: exact;
+  }
+  .report-print header { margin-bottom: 15pt; }
+  .report-print header p { color: #475569; }
+  .report-print header h1 { margin-top: 3pt; font-size: 21pt; font-weight: 700; }
+  .report-print h2 { margin-bottom: 4pt; font-size: 11pt; font-weight: 700; }
+  .report-print-overview {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    align-items: start;
+    gap: 12pt;
+    break-inside: avoid;
+  }
+  .report-print table { width: 100%; margin: 0 0 12pt; border-collapse: collapse; table-layout: fixed; }
+  .report-print-field-column { width: 36%; }
+  .report-print-tower-column { width: 30%; }
+  .report-print th, .report-print td {
+    padding: 4pt 5pt;
+    border-bottom: 1px solid #cbd5e1;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  .report-print th { background: #e5eef9; font-weight: 700; }
+  .report-print th.report-print-table-title { padding-left: 0; background: white; font-size: 11pt; }
+  .report-print thead { display: table-header-group; break-inside: avoid; }
+  .report-print tr { break-inside: avoid; }
+
+  .report-print-occupancy { margin-bottom: 12pt; break-inside: avoid; }
+  .report-print-occupancy dl { display: grid; gap: 3pt; }
+  .report-print-occupancy dl > div { display: grid; grid-template-columns: 85pt 1fr; gap: 6pt; }
+  .report-print-occupancy dd { display: grid; grid-template-columns: 1fr 82pt; align-items: center; gap: 8pt; }
+  .report-print-occupancy dd > span:last-child { text-align: right; }
+  .report-print-meter { display: block; height: 6pt; background: #edf2f7; border: 1px solid #cbd5e1; }
+  .report-print-meter > span { display: block; height: 100%; background: #1d4ed8; }
+}
+
 .tower-records { container: tower-records / inline-size; }
 .tower-records-sort { display: none; }
 .tower-records-table th,
