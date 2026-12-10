@@ -28,3 +28,8 @@ test('reports preserve zero occupancy as a numeric percentage and distinguish mi
   assert.equal(formatReportValue(known[5]), '0.0%');
   assert.deepEqual(missing.slice(4), ['Not reported', 'Not reported']);
 });
+
+test('report metadata states the population multiplier', () => {
+  const method = report.metadata.find(([label]) => label === 'Method');
+  assert.match(method[1], /3\.8 people per occupied unit/);
+});

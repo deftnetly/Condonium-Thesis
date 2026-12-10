@@ -1,4 +1,5 @@
 import type { Region } from './mockData';
+import { PEOPLE_PER_OCCUPIED_UNIT } from './populationEstimate.ts';
 
 export const REPORT_TYPES = {
   summary: 'Population Summary',
@@ -124,7 +125,7 @@ export function buildExportReport({
       ['Generated (Philippine time)', generatedAt],
       ['Data Year', selectedYear === 'All' ? 'All Years' : reportYear(selectedYear)],
       ['Region', regionName],
-      ['Method', 'Estimated population uses 3.5 people per occupied unit. Unreported occupancy is excluded.'],
+      ['Method', `Estimated population uses ${PEOPLE_PER_OCCUPIED_UNIT} people per occupied unit. Unreported occupancy is excluded.`],
       ['Coverage', selectedYear === 'All' ? 'Annual records are combined. Towers may repeat across years.' : 'Selected Data Year'],
       ['Access', role === 'admin' ? 'Full admin report' : 'User summary report'],
     ],

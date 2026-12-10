@@ -15,6 +15,7 @@ import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recha
 import { analyticsTooltipStyles } from './ui/chart';
 import { REGIONS, type Region } from '../data/mockData';
 import { getDashboardStats } from '../data/dashboardStats';
+import { estimatePopulation, PEOPLE_PER_OCCUPIED_UNIT } from '../data/populationEstimate';
 import { useTowers } from '../context/TowersContext';
 
 
@@ -62,7 +63,7 @@ export function StatisticsDashboard() {
   const handleExport = () => {
     const rows = [['Tower', 'City', 'Data Year', 'Total Units', 'Occupied Units', 'Estimated Population'],
       ...towerStats.records.map(t => [t.name, t.region, t.dataYear, t.units, t.occupiedUnits ?? 'Not reported',
-        t.occupiedUnits === null ? 'Not reported' : Math.round(t.occupiedUnits * 3.5)])];
+        estimatePopulation(t.occupiedUnits) ?? 'Not reported'])];
     const csv = rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
@@ -159,7 +160,7 @@ export function StatisticsDashboard() {
 
       <MobileSection summary="About these estimates">
       <p className="text-sm text-muted-foreground">
-        Population estimates use 3.5 people per occupied unit.
+        Population estimates use {PEOPLE_PER_OCCUPIED_UNIT} people per occupied unit.
         {selectedYear === 'All' && ' All Years can count a tower in multiple years.'}
       </p>
       </MobileSection>

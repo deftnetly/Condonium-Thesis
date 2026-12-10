@@ -1,4 +1,5 @@
 import { REGIONS, type Region, type Tower } from './mockData';
+import { estimatePopulation } from './populationEstimate';
 
 export type TowerRegionStats = {
   region: Region;
@@ -24,7 +25,7 @@ export function getTowerRegionStats(towers: Tower[] = []): TowerRegionStats[] {
 
     return {
       region,
-      population: towersWithOccupancy.reduce((sum, tower) => sum + Math.round((tower.occupiedUnits ?? 0) * 3.5), 0),
+      population: towersWithOccupancy.reduce((sum, tower) => sum + (estimatePopulation(tower.occupiedUnits) ?? 0), 0),
       occupancyRate: unitsWithOccupancy > 0 ? (occupiedUnits / unitsWithOccupancy) * 100 : 0,
       towers: regionTowers.length,
       units,

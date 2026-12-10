@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Search, Building2, TrendingUp, ArrowUpDown, ArrowUp, ArrowDown, MessageSquarePlus } from 'lucide-react';
 import { REGIONS, type Tower } from '../data/mockData';
+import { estimatePopulation } from '../data/populationEstimate';
 import { getTowerVacantUnits } from '../data/towerStats';
 import { useTowers } from '../context/TowersContext';
 import { CityBadge } from './CityBadge';
@@ -55,10 +56,9 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
     setParams(next, { replace, preventScrollReset: true });
   };
 
-  // Calculate estimated population (average 3.5 people per occupied unit)
   const towersWithPopulation = useMemo(() => towers.map(tower => ({
     ...tower,
-    estimatedPopulation: tower.occupiedUnits === null ? null : Math.round(tower.occupiedUnits * 3.5),
+    estimatedPopulation: estimatePopulation(tower.occupiedUnits),
     occupancyRate: tower.occupiedUnits === null || tower.units <= 0 ? null : ((tower.occupiedUnits / tower.units) * 100).toFixed(1)
   })), [towers]);
 

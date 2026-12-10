@@ -3,6 +3,7 @@ import { ArrowRight, Database, FileText, Inbox, Map } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { dashboardLink } from '../data/dashboardNavigation';
+import { PEOPLE_PER_OCCUPIED_UNIT } from '../data/populationEstimate';
 
 const featureLinks = [
   { id: 'regions', label: 'City Map', detail: 'Zoom into a city and select a building marker to find its address.', icon: Map },
@@ -27,7 +28,7 @@ export function AboutSystemPage() {
           <dl className="grid gap-4 text-sm sm:grid-cols-3">
             <div>
               <dt className="font-semibold text-foreground">Estimated population</dt>
-              <dd className="mt-1 leading-relaxed text-muted-foreground">3.5 people per occupied unit.</dd>
+              <dd className="mt-1 leading-relaxed text-muted-foreground">{PEOPLE_PER_OCCUPIED_UNIT} people per occupied unit.</dd>
             </div>
             <div>
               <dt className="font-semibold text-foreground">Occupancy coverage</dt>

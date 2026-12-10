@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { REGIONS, type Region } from '../data/mockData';
 import { getDashboardStats } from '../data/dashboardStats';
+import { PEOPLE_PER_OCCUPIED_UNIT } from '../data/populationEstimate';
 import { RegionComparisonCard } from './RegionComparisonCard';
 import { CityBadge } from './CityBadge';
 import { useTowers } from '../context/TowersContext';
@@ -189,7 +190,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
       </MobileSection>
 
       <MobileSection summary="About these estimates">
-      <p className="text-sm leading-relaxed text-muted-foreground">Population estimates use 3.5 people per occupied unit.{selectedYear === 'All' && ' All Years can count a tower in multiple years.'}</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">Population estimates use {PEOPLE_PER_OCCUPIED_UNIT} people per occupied unit.{selectedYear === 'All' && ' All Years can count a tower in multiple years.'}</p>
       </MobileSection>
 
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">

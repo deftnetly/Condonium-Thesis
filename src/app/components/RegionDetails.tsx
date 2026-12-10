@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { CityBadge } from './CityBadge';
 import type { getDashboardStats } from '../data/dashboardStats';
+import { PEOPLE_PER_OCCUPIED_UNIT } from '../data/populationEstimate';
 import { getTowerVacantUnits } from '../data/towerStats';
 import type { Region } from '../data/mockData';
 
@@ -57,7 +58,7 @@ export function RegionDetails({ region, stats, year, years, onYearChange }: {
             {segments.map(segment => <div key={segment.name}><p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${segment.color}`} />{segment.name}</p><p className="mt-1 text-sm font-semibold tabular-nums text-foreground">{segment.value.toLocaleString()}</p></div>)}
           </div>
         </div>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">Estimates use reported occupancy and 3.5 people per occupied unit.{year === 'All' && ' A tower may appear in multiple years.'}</p>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">Estimates use reported occupancy and {PEOPLE_PER_OCCUPIED_UNIT} people per occupied unit.{year === 'All' && ' A tower may appear in multiple years.'}</p>
       </CardContent>
     </Card>
 
