@@ -21,11 +21,26 @@
 
   ## Account registration
 
-  For immediate registration and sign-in, turn on **Allow new users to sign
-  up** and turn off **Confirm email** in Supabase **Authentication → Sign In /
-  Providers**. Supabase automatically creates a regular-user profile for new
-  accounts. Regular users can view saved tower records. The source catalog is
-  restricted to administrators.
+  In Supabase **Authentication → Sign In / Providers**, turn on **Allow new
+  users to sign up** and **Confirm email**. In **Authentication → Emails →
+  Confirm sign up**, set the subject to `Your signup verification
+  code` and replace the body with:
+
+  ```html
+  <h2>Verify your email</h2>
+  <p>Enter this code on the NCR Condominium Monitor signup page.</p>
+  <p><strong>{{ .Token }}</strong></p>
+  ```
+
+  Users select **Sign up**, enter the emailed code, and are signed in after
+  Supabase verifies it. Apply the data-access SQL below so Supabase can create
+  their regular-user profile when their email is confirmed. Regular users can
+  view saved tower records. The source catalog is restricted to administrators.
+
+  Configure [custom SMTP in Supabase](https://supabase.com/docs/guides/auth/auth-smtp)
+  before enabling **Confirm email** for public signup. Supabase's built-in
+  mailer sends only to authorized project addresses. While **Confirm email**
+  is off, Supabase signs new users in immediately.
 
   To also support administrator-issued invitations, set **Site URL** to the
   public production origin in **Authentication → URL Configuration**. After
