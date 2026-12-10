@@ -1,14 +1,14 @@
 import { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from './ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Search, Building2, TrendingUp, ArrowUpDown, ArrowUp, ArrowDown, MessageSquarePlus } from 'lucide-react';
 import { REGIONS, type Tower } from '../data/mockData';
 import { estimatePopulation } from '../data/populationEstimate';
-import { getTowerVacantUnits } from '../data/towerStats';
+import { getTowerStatsForRegion, getTowerVacantUnits } from '../data/towerStats';
 import { useTowers } from '../context/TowersContext';
 import { CityBadge } from './CityBadge';
 import { RecordPagination } from './RecordPagination';
@@ -124,6 +124,8 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
 
   // Calculate summary statistics
   const totalTowers = filteredTowers.length;
+  const { units: totalUnits, displayedStats } = getTowerStatsForRegion(selectedRegion, filteredTowers);
+  const cityUnitTotals = displayedStats.filter(city => selectedRegion !== 'All' || city.towers > 0);
   const pageCount = Math.ceil(totalTowers / PAGE_SIZE);
   const requestedPage = Number(params.get('page'));
   const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(requestedPage, pageCount)) : 1;
@@ -258,6 +260,29 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="gap-4 border-border shadow-sm" role="region" aria-labelledby="tower-unit-totals">
+        <CardHeader>
+          <h2 id="tower-unit-totals" className="text-lg font-semibold text-foreground">Total units by city</h2>
+          <CardDescription className="text-sm">Across all matching tower records</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+            {selectedRegion === 'All' && (
+              <div className="col-span-full flex items-baseline justify-between gap-3 rounded-lg bg-info-soft px-3 py-2 text-info-ink">
+                <dt className="text-sm font-medium">All matching cities</dt>
+                <dd className="text-xl font-semibold tabular-nums">{totalUnits.toLocaleString()}</dd>
+              </div>
+            )}
+            {cityUnitTotals.map(({ region, units }) => (
+              <div key={region} className="rounded-lg border border-border px-3 py-2">
+                <dt className="text-sm text-muted-foreground">{region}</dt>
+                <dd className="text-lg font-semibold tabular-nums text-foreground">{units.toLocaleString()}</dd>
+              </div>
+            ))}
+          </dl>
+        </CardContent>
+      </Card>
 
       {/* Table */}
       <Card className="border-border shadow-sm">
