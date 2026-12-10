@@ -3,11 +3,11 @@ import { ThemeToggle } from '../components/ThemeToggle';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
-import { Eye, EyeOff, ArrowRight, Mail, LockKeyhole, MapPin, ChartNoAxesCombined } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Mail, LockKeyhole } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 
 export function LoginPage() {
   const [email, setEmail] = useState('');
@@ -61,22 +61,15 @@ export function LoginPage() {
           <div aria-hidden="true" className="pointer-events-none absolute -right-40 top-24 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl" />
           <div className="relative z-10 flex items-center gap-3">
             <BrandMark className="h-12 w-12" />
-            <div><p className="text-sm font-semibold tracking-wide">NCR Condominium Monitor</p><p className="mt-1 text-xs text-slate-400">Population &amp; occupancy insights</p></div>
+            <p className="text-sm font-semibold tracking-wide">NCR Condominium Monitor</p>
           </div>
           <div className="relative z-10 max-w-lg py-16">
-            <span className="inline-flex items-center gap-2 rounded-full border border-blue-400/20 bg-blue-400/10 px-3 py-1.5 text-xs font-medium text-blue-200"><span className="h-1.5 w-1.5 rounded-full bg-teal-300" />Metro Manila, in perspective</span>
-            <h1 className="mt-7 text-4xl font-semibold leading-[1.15] tracking-tight xl:text-5xl">A clearer view of<br /><span className="text-blue-300">urban living.</span></h1>
-            <p className="mt-5 max-w-sm text-base leading-relaxed text-slate-400">Explore condominium records, understand occupancy, and follow population trends across NCR cities.</p>
-            <div className="mt-9 flex flex-wrap gap-x-7 gap-y-3 text-xs text-slate-300">
-              <span className="flex items-center gap-2"><MapPin className="h-4 w-4 text-teal-300" />City-level records</span>
-              <span className="flex items-center gap-2"><ChartNoAxesCombined className="h-4 w-4 text-blue-300" />Insights by data year</span>
-            </div>
+            <h1 className="text-4xl font-semibold leading-[1.15] tracking-tight xl:text-5xl">Condominium occupancy and population in Metro Manila</h1>
           </div>
           <div className="relative">
             <div aria-hidden="true" className="pointer-events-none flex h-32 items-end gap-2 overflow-hidden border-b border-slate-600/50">
               {[40, 68, 50, 95, 120, 80, 56, 105, 75, 125, 64, 90].map((height, index) => <div key={index} className="min-w-6 flex-1 rounded-t-sm border border-b-0 border-slate-600/30 bg-gradient-to-t from-slate-800/30 to-slate-700/30" style={{ height }}><div className="mx-auto mt-4 h-1 w-1 rounded-full bg-blue-300/30" /></div>)}
             </div>
-            <p className="mt-5 text-[11px] tracking-wide text-slate-500">NCR CONDOMINIUM POPULATION MONITORING SYSTEM</p>
           </div>
         </section>
 
@@ -86,8 +79,7 @@ export function LoginPage() {
           <Card className="w-full max-w-[440px] gap-0 rounded-2xl border border-border bg-card py-0 shadow-xl shadow-slate-200/50 dark:shadow-black/20">
             <CardHeader className="space-y-3 px-7 pb-7 pt-8 sm:px-9 sm:pt-9">
               <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl border border-info-border bg-info-soft text-info-ink"><LockKeyhole className="h-5 w-5" strokeWidth={1.7} /></div>
-              <CardTitle className="text-3xl font-semibold tracking-tight text-foreground">Welcome back</CardTitle>
-              <CardDescription className="text-sm leading-relaxed text-muted-foreground">Sign in to explore your condominium data and insights.</CardDescription>
+              <CardTitle className="text-3xl font-semibold tracking-tight text-foreground">Sign in</CardTitle>
             </CardHeader>
             <CardContent className="px-7 pb-8 sm:px-9 sm:pb-9">
               <form onSubmit={handleSubmit} className="space-y-5">
@@ -174,7 +166,6 @@ export function LoginPage() {
               </form>
             </CardContent>
           </Card>
-          <p className="mt-6 text-center text-xs text-muted-foreground">NCR Condominium Monitor · Metro Manila</p>
         </div>
     </div>
   );

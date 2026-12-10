@@ -7,8 +7,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Search, Building2, TrendingUp, ArrowUpDown, ArrowUp, ArrowDown, MessageSquarePlus } from 'lucide-react';
 import { REGIONS, type Tower } from '../data/mockData';
+import { getTowerVacantUnits } from '../data/towerStats';
 import { useTowers } from '../context/TowersContext';
 import { CityBadge } from './CityBadge';
+import { RecordPagination } from './RecordPagination';
 import { TowerSuggestionDialog } from './TowerSuggestionDialog';
 
 type SortField = 'name' | 'region' | 'occupancy' | 'dataYear';
@@ -32,20 +34,25 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
   const hasFilters = Boolean(searchQuery || selectedRegion !== 'All' || selectedYear !== 'All' || occupancyFilter !== 'All');
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [suggesting, setSuggesting] = useState<Tower | null>(null);
 
   const updateFilter = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (!value || value === 'All') next.delete(key);
     else next.set(key, value);
-    setVisibleCount(PAGE_SIZE);
+    next.delete('page');
     setParams(next, { replace: key === 'q', preventScrollReset: true });
   };
 
   const clearFilters = () => {
-    setVisibleCount(PAGE_SIZE);
     setParams({ view: 'tower-data' }, { preventScrollReset: true });
+  };
+
+  const changePage = (page: number, replace = false) => {
+    const next = new URLSearchParams(params);
+    if (page === 1) next.delete('page');
+    else next.set('page', String(page));
+    setParams(next, { replace, preventScrollReset: true });
   };
 
   // Calculate estimated population (average 3.5 people per occupied unit)
@@ -117,13 +124,18 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
 
   // Calculate summary statistics
   const totalTowers = filteredTowers.length;
+  const pageCount = Math.ceil(totalTowers / PAGE_SIZE);
+  const requestedPage = Number(params.get('page'));
+  const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(requestedPage, pageCount)) : 1;
+  const firstIndex = (page - 1) * PAGE_SIZE;
+  const lastIndex = Math.min(firstIndex + PAGE_SIZE, totalTowers);
   const towersWithKnownOccupancy = filteredTowers.filter((tower) => tower.occupancyRate !== null);
   const averageOccupancy = towersWithKnownOccupancy.length > 0
     ? (towersWithKnownOccupancy.reduce((sum, tower) => sum + parseFloat(tower.occupancyRate ?? '0'), 0) / towersWithKnownOccupancy.length).toFixed(1)
     : 'Not reported';
 
   const handleSort = (field: SortField) => {
-    setVisibleCount(PAGE_SIZE);
+    if (params.has('page')) changePage(1, true);
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
@@ -169,7 +181,6 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-foreground sm:text-3xl">Tower directory</h1>
-        <p className="mt-2 text-muted-foreground">Find condominium records by tower name, address, city, or data year.</p>
       </div>
 
       <Card className="border-border shadow-sm">
@@ -252,7 +263,8 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
       <Card className="border-border shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg">Tower records</CardTitle>
-          <p role="status" className="text-sm text-muted-foreground">Showing {Math.min(visibleCount, totalTowers)} of {totalTowers} records</p>
+          {totalTowers > 0 && <p role="status" className="text-sm text-muted-foreground">{firstIndex + 1}–{lastIndex} of {totalTowers} records</p>}
+          <p className="text-xs text-muted-foreground">Vacancies reflect the record’s data year.</p>
         </CardHeader>
         <CardContent>
           {filteredTowers.length === 0 ? (
@@ -287,12 +299,13 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
                     <TableHead scope="col" className="text-center">Total units</TableHead>
                     <TableHead scope="col" className="text-center">Est. population</TableHead>
                     {renderSortHeading('occupancy', true)}
+                    <TableHead scope="col" className="text-center">Vacant units</TableHead>
                     {renderSortHeading('dataYear', true)}
                     {canSuggest && <TableHead scope="col">Actions</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredTowers.slice(0, visibleCount).map((tower) => (
+                  {filteredTowers.slice(firstIndex, lastIndex).map((tower) => (
                     <TableRow
                       key={tower.id}
                       className="hover:bg-background transition-colors border-border"
@@ -318,6 +331,9 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
                           {tower.occupancyRate === null ? 'Not reported' : `${tower.occupancyRate}%`}
                         </span>
                       </TableCell>
+                      <TableCell data-label="Vacant units" className="text-center text-muted-foreground">
+                        {getTowerVacantUnits(tower)?.toLocaleString() ?? 'Not reported'}
+                      </TableCell>
                       <TableCell data-label="Data year" className="text-center text-muted-foreground">{tower.dataYear}</TableCell>
                       {canSuggest && (
                         <TableCell data-label="Actions">
@@ -332,7 +348,7 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
               </Table>
             </div>
           )}
-          {visibleCount < totalTowers && <Button variant="outline" className="mt-4" onClick={() => setVisibleCount(count => count + PAGE_SIZE)}>Show more records</Button>}
+          <RecordPagination page={page} pageCount={pageCount} onPageChange={changePage} />
         </CardContent>
       </Card>
       {suggesting && <TowerSuggestionDialog tower={suggesting} onClose={() => setSuggesting(null)} />}

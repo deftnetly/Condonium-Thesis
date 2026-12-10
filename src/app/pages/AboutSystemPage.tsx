@@ -18,7 +18,7 @@ export function AboutSystemPage() {
         <BrandMark className="size-11 sm:size-14" />
         <div>
           <h1 id="about-heading" className="text-2xl font-bold text-foreground sm:text-3xl">About the system</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-foreground">The NCR Condominium Population &amp; Occupancy Monitor brings together condominium tower records from eight Metro Manila cities so you can explore occupancy and estimated population by year.</p>
+          <p className="mt-2 text-sm leading-relaxed text-foreground">Track condominium occupancy and population estimates across eight Metro Manila cities.</p>
         </div>
       </header>
       <Card>
@@ -27,15 +27,15 @@ export function AboutSystemPage() {
           <dl className="grid gap-4 text-sm sm:grid-cols-3">
             <div>
               <dt className="font-semibold text-foreground">Estimated population</dt>
-              <dd className="mt-1 leading-relaxed text-muted-foreground">The system estimates 3.5 people per occupied unit.</dd>
+              <dd className="mt-1 leading-relaxed text-muted-foreground">3.5 people per occupied unit.</dd>
             </div>
             <div>
               <dt className="font-semibold text-foreground">Occupancy coverage</dt>
-              <dd className="mt-1 leading-relaxed text-muted-foreground">Occupancy rates and population estimates use tower records with a reported occupied-unit count.</dd>
+              <dd className="mt-1 leading-relaxed text-muted-foreground">Estimates use records with reported occupied units.</dd>
             </div>
             <div>
               <dt className="font-semibold text-foreground">Data year</dt>
-              <dd className="mt-1 leading-relaxed text-muted-foreground">All Years combines annual records, so a building can appear more than once. Choose a single year to see that year’s figures.</dd>
+              <dd className="mt-1 leading-relaxed text-muted-foreground">All Years can count a tower in multiple years.</dd>
             </div>
           </dl>
         </CardContent>

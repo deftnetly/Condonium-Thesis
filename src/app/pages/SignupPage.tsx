@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Eye, EyeOff } from 'lucide-react';
 import { profileNameMaxLength, useAuth } from '../context/AuthContext';
+import { signupPasswordError, signupPasswordExceedsLimit, signupPasswordMaxBytes, signupPasswordMinLength } from '../lib/signupPassword';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Input } from '../components/ui/input';
@@ -20,6 +21,7 @@ export function SignupPage() {
   const [loading, setLoading] = useState(false);
   const { signup, configError } = useAuth();
   const navigate = useNavigate();
+  const passwordTooLong = signupPasswordExceedsLimit(password);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -27,8 +29,9 @@ export function SignupPage() {
     setError('');
     setNotice('');
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    const passwordError = signupPasswordError(password);
+    if (passwordError) {
+      if (!passwordTooLong) setError(passwordError);
       return;
     }
 
@@ -41,13 +44,13 @@ export function SignupPage() {
     const result = await signup(name, email, password);
 
     if (!result.success) {
-      setError(result.error ?? 'Unable to create user account.');
+      setError(result.error ?? 'Unable to create your account.');
       setLoading(false);
       return;
     }
 
     if (result.needsEmailConfirmation) {
-      setNotice('User account created. Check your email to confirm your account before signing in.');
+      setNotice('Check your email to confirm your account.');
       setLoading(false);
       return;
     }
@@ -61,7 +64,7 @@ export function SignupPage() {
       <Card className="w-full max-w-md shadow-xl border-0">
         <CardHeader className="space-y-3 text-center">
           <BrandMark className="mx-auto mb-2 h-16 w-16" />
-          <CardTitle className="text-2xl text-foreground">Create User Account</CardTitle>
+          <CardTitle className="text-2xl text-foreground">Create account</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -100,19 +103,25 @@ export function SignupPage() {
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Create a password"
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  onChange={(event) => { setPassword(event.target.value); setError(''); }}
                   required
                   autoComplete="new-password"
+                  aria-describedby="signup-password-limit"
+                  aria-invalid={passwordTooLong}
                   className="pr-10"
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <p id="signup-password-limit" aria-live="polite" className={`text-xs ${passwordTooLong ? 'text-danger-ink' : 'text-muted-foreground'}`}>
+                {passwordTooLong ? signupPasswordError(password) : `At least ${signupPasswordMinLength} characters. Maximum ${signupPasswordMaxBytes} bytes (up to ${signupPasswordMaxBytes} characters).`}
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -151,7 +160,7 @@ export function SignupPage() {
               className="w-full"
               disabled={loading || !!notice || !!configError}
             >
-              {loading ? 'Creating account...' : 'Create Account'}
+              {loading ? 'Creating account...' : 'Sign up'}
             </Button>
 
             <Button type="button" variant="ghost" className="w-full" onClick={() => navigate('/login')}>

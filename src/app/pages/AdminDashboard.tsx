@@ -13,6 +13,7 @@ import { TowersProvider, useTowers } from '../context/TowersContext';
 import { REGIONS, type Tower, type User } from '../data/mockData';
 import { TowerForm } from '../components/TowerForm';
 import { CityBadge } from '../components/CityBadge';
+import { RecordPagination } from '../components/RecordPagination';
 import { towerErrorMessage } from '../data/towerValidation.mjs';
 import { getUsers } from '../data/userService';
 import { useDashboardSection } from '../data/dashboardNavigation';
@@ -20,6 +21,8 @@ import { TowerData } from '../components/TowerData';
 import { UserPasswordResetButton } from '../components/UserPasswordResetButton';
 import { TowerSuggestionsPage } from '../components/TowerSuggestionsPage';
 import { towerMapsUrl } from '../data/towerMap';
+
+const PAGE_SIZE = 12;
 
 export function AdminDashboard() {
   return (
@@ -35,7 +38,7 @@ function AdminDashboardContent() {
   const [users, setUsers] = useState<User[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
   const [usersError, setUsersError] = useState<string | null>(null);
-  const [towerLimit, setTowerLimit] = useState(12);
+  const [towerPage, setTowerPage] = useState(1);
   const [towerSearch, setTowerSearch] = useState('');
   const [towerCity, setTowerCity] = useState('all');
   const [towerYear, setTowerYear] = useState('all');
@@ -88,7 +91,10 @@ function AdminDashboardContent() {
       t.address.toLowerCase().includes(search))
   );
 
-  useEffect(() => { setTowerLimit(12); }, [towerSearch, towerCity, towerYear]);
+  const towerPageCount = Math.ceil(filteredTowers.length / PAGE_SIZE);
+  const activeTowerPage = Math.max(1, Math.min(towerPage, towerPageCount));
+  const firstTowerIndex = (activeTowerPage - 1) * PAGE_SIZE;
+  const lastTowerIndex = Math.min(firstTowerIndex + PAGE_SIZE, filteredTowers.length);
 
   const userQuery = userSearch.trim().toLowerCase();
   const filteredUsers = users.filter(u =>
@@ -108,8 +114,7 @@ function AdminDashboardContent() {
         <div className="space-y-6">
           <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-2xl font-semibold text-foreground">Tower Management</h2>
-              <p className="text-muted-foreground mt-1">Add, edit, or remove condominium towers</p>
+              <h2 className="text-2xl font-semibold text-foreground">Manage towers</h2>
             </div>
             
             <Button className="gap-2" onClick={() => setIsAddTowerOpen(true)}>
@@ -120,18 +125,23 @@ function AdminDashboardContent() {
           <Card>
             <CardHeader>
               <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                <CardTitle>Towers ({filteredTowers.length} of {towers.length})</CardTitle>
+                <div>
+                  <CardTitle>Tower records</CardTitle>
+                  {!towersLoading && !towersError && filteredTowers.length > 0 && (
+                    <p role="status" className="mt-1 text-sm text-muted-foreground">{firstTowerIndex + 1}–{lastTowerIndex} of {filteredTowers.length} records</p>
+                  )}
+                </div>
                 <div className="flex flex-wrap items-end gap-3">
                 <label className="space-y-1 text-sm">
                   <span className="block">City</span>
-                  <select className="h-9 rounded-md border border-border bg-card px-3" value={towerCity} onChange={e => setTowerCity(e.target.value)}>
+                  <select className="h-9 rounded-md border border-border bg-card px-3" value={towerCity} onChange={e => { setTowerCity(e.target.value); setTowerPage(1); }}>
                     <option value="all">All cities</option>
                     {REGIONS.map(city => <option key={city} value={city}>{city}</option>)}
                   </select>
                 </label>
                 <label className="space-y-1 text-sm">
                   <span className="block">Data Year</span>
-                  <select className="h-9 rounded-md border border-border bg-card px-3" value={towerYear} onChange={e => setTowerYear(e.target.value)}>
+                  <select className="h-9 rounded-md border border-border bg-card px-3" value={towerYear} onChange={e => { setTowerYear(e.target.value); setTowerPage(1); }}>
                     <option value="all">All years</option>
                     {towerYears.map(year => <option key={year} value={year}>{year}</option>)}
                   </select>
@@ -142,18 +152,18 @@ function AdminDashboardContent() {
                     placeholder="Search towers..."
                     aria-label="Search towers"
                     value={towerSearch}
-                    onChange={(e) => setTowerSearch(e.target.value)}
+                    onChange={(e) => { setTowerSearch(e.target.value); setTowerPage(1); }}
                     className="pl-9"
                   />
                 </div>
-                {(towerCity !== 'all' || towerYear !== 'all' || towerSearch) && <Button variant="outline" onClick={() => { setTowerCity('all'); setTowerYear('all'); setTowerSearch(''); }}>Clear filters</Button>}
+                {(towerCity !== 'all' || towerYear !== 'all' || towerSearch) && <Button variant="outline" onClick={() => { setTowerCity('all'); setTowerYear('all'); setTowerSearch(''); setTowerPage(1); }}>Clear filters</Button>}
                 </div>
               </div>
             </CardHeader>
             <CardContent>
               {towersLoading ? (
                 <div className="text-center py-12">
-                  <p className="text-muted-foreground">Loading towers from Supabase...</p>
+                  <p className="text-muted-foreground">Loading towers…</p>
                 </div>
               ) : towersError ? (
                 <div className="text-center py-12">
@@ -165,7 +175,7 @@ function AdminDashboardContent() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
-                    <TableHead>Region</TableHead>
+                    <TableHead>City</TableHead>
                     <TableHead>Address</TableHead>
                     <TableHead>Floors</TableHead>
                     <TableHead>Units</TableHead>
@@ -176,8 +186,8 @@ function AdminDashboardContent() {
                 </TableHeader>
                 <TableBody>
                   {filteredTowers.length === 0 && <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">No towers match your search and filters.</TableCell></TableRow>}
-                  {filteredTowers.map((tower, index) => (
-                    <TableRow key={tower.id} className={index >= towerLimit ? 'hidden sm:table-row' : undefined}>
+                  {filteredTowers.slice(firstTowerIndex, lastTowerIndex).map(tower => (
+                    <TableRow key={tower.id}>
                       <TableCell data-label="Name" className="font-medium">{tower.name}</TableCell>
                       <TableCell data-label="City"><CityBadge city={tower.region} /></TableCell>
                       <TableCell data-label="Address"><TowerAddressLink tower={tower} /></TableCell>
@@ -209,10 +219,8 @@ function AdminDashboardContent() {
                 </TableBody>
               </Table>
               )}
-              {!towersLoading && !towersError && filteredTowers.length > towerLimit && (
-                <Button variant="outline" className="mt-5 min-h-11 w-full sm:hidden" onClick={() => setTowerLimit(limit => limit + 12)}>
-                  Show more towers ({Math.min(towerLimit, filteredTowers.length)} of {filteredTowers.length})
-                </Button>
+              {!towersLoading && !towersError && (
+                <RecordPagination page={activeTowerPage} pageCount={towerPageCount} onPageChange={setTowerPage} />
               )}
             </CardContent>
           </Card>
@@ -222,8 +230,7 @@ function AdminDashboardContent() {
       {activeTab === 'users' && (
         <div className="space-y-6">
           <div>
-            <h2 className="text-2xl font-semibold text-foreground">User Management</h2>
-            <p className="text-muted-foreground mt-1">Manage system users and permissions</p>
+            <h2 className="text-2xl font-semibold text-foreground">Manage users</h2>
           </div>
 
           <Card>

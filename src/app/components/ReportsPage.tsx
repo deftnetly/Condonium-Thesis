@@ -3,7 +3,8 @@ import { flushSync } from 'react-dom';
 import { MobileSection } from './MobileSection';
 import { OccupancyCoverage } from './OccupancyCoverage';
 import { PrintableReport } from './PrintableReport';
-import { CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { PopulationTrendChart } from './PopulationTrendChart';
 import { analyticsTooltipStyles } from './ui/chart';
 import { Download, Printer, TrendingUp, Users, Building2, Percent, SlidersHorizontal } from 'lucide-react';
 import { Button } from './ui/button';
@@ -135,14 +136,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
     <>
     <div className="report-screen min-w-0 space-y-4 sm:space-y-6 [&_[data-slot=card]]:min-w-0">
       <div className="flex flex-col gap-4 rounded-2xl border border-info-border bg-gradient-to-r from-info-soft to-card p-4 text-foreground sm:gap-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
-          <p className="text-sm text-muted-foreground mt-2 max-w-lg">
-            {role === 'admin'
-              ? 'Customize and export reports using saved condominium records.'
-              : 'Customize and export summaries using saved condominium records.'}
-          </p>
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
 
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" className="gap-2 border-info-border bg-card text-info-ink hover:bg-info-soft hover:text-info-ink" onClick={() => window.print()}>
@@ -154,7 +148,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
 
       <MobileSection summary={`${yearLabel} · ${selectedRegion === 'All' ? 'All cities' : selectedRegion} · Report options`}>
       <Card className="gap-0 border-border py-0 shadow-sm">
-        <CardHeader className="flex flex-row items-center gap-2 border-b border-border px-5 py-4"><SlidersHorizontal className="h-4 w-4 text-info-ink" /><CardTitle className="text-sm font-semibold">Customize your report</CardTitle></CardHeader>
+        <CardHeader className="flex flex-row items-center gap-2 border-b border-border px-5 py-4"><SlidersHorizontal className="h-4 w-4 text-info-ink" /><CardTitle className="text-sm font-semibold">Report options</CardTitle></CardHeader>
         <CardContent className="p-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <FilterSelect label="Data Year" value={selectedYear.toString()} onValueChange={(value) => setSelectedYear(value === 'All' ? 'All' : Number(value))}>
@@ -195,7 +189,7 @@ export function ReportsPage({ role }: ReportsPageProps) {
       </MobileSection>
 
       <MobileSection summary="About these estimates">
-      <p className="text-sm leading-relaxed text-muted-foreground">Population is estimated at 3.5 people per occupied unit. Occupancy and population estimates use records with reported occupancy.{selectedYear === 'All' && ' All Years combines annual records, including towers recorded in multiple years.'}</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">Population estimates use 3.5 people per occupied unit.{selectedYear === 'All' && ' All Years can count a tower in multiple years.'}</p>
       </MobileSection>
 
       <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
@@ -219,20 +213,12 @@ export function ReportsPage({ role }: ReportsPageProps) {
 
         <Card>
           <CardHeader className="px-5 py-4">
-            <CardTitle className="text-base">{reportType === 'growth' ? 'Population Growth Trend' : 'Occupancy Breakdown'}</CardTitle>
+            <CardTitle className="text-base">{reportType === 'growth' ? 'Estimated Population Trend' : 'Occupancy Breakdown'}</CardTitle>
           </CardHeader>
           <CardContent className="px-5 pb-5 pt-0">
-            <div className="analytics-chart">
-            <ResponsiveContainer width="100%" height="100%">
-              {reportType === 'growth' ? (
-                <LineChart data={growthData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="year" tick={{ fontSize: 11 }} minTickGap={16} />
-                  <YAxis width={44} tick={{ fontSize: 11 }} />
-                  <Tooltip {...analyticsTooltipStyles} formatter={(value: number) => value.toLocaleString()} />
-                  <Line type="monotone" dataKey="population" stroke="var(--chart-1)" strokeWidth={3} dot={{ r: 3 }} />
-                </LineChart>
-              ) : (
+            {reportType === 'growth' ? <PopulationTrendChart data={growthData} /> : (
+              <div className="analytics-chart">
+              <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={occupancyData.filter(item => item.value > 0)} dataKey="value" nameKey="name" cx="50%" cy="45%" innerRadius={58} outerRadius={85} paddingAngle={3} stroke="none">
                     {occupancyData.filter(item => item.value > 0).map(item => <Cell key={item.name} fill={item.color} />)}
@@ -240,9 +226,9 @@ export function ReportsPage({ role }: ReportsPageProps) {
                   <Tooltip {...analyticsTooltipStyles} formatter={(value: number) => `${value.toLocaleString()} units`} />
                   <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} formatter={(value) => <span className="text-foreground">{value}: {occupancyData.find(item => item.name === value)?.value.toLocaleString()}</span>} />
                 </PieChart>
-              )}
-            </ResponsiveContainer>
-            </div>
+              </ResponsiveContainer>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

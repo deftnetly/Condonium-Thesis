@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { signInWithAttemptLimit } from '../lib/loginAttempts';
+import { signupPasswordError } from '../lib/signupPassword';
 import { supabase, supabaseConfigError } from '../lib/supabase';
 
 export interface User {
@@ -198,6 +199,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!trimmedName || trimmedName.length > profileNameMaxLength) {
       return { success: false, error: `Enter a name between 1 and ${profileNameMaxLength} characters.` };
     }
+
+    const passwordError = signupPasswordError(password);
+    if (passwordError) return { success: false, error: passwordError };
 
     try {
       const { data, error } = await withTimeout(

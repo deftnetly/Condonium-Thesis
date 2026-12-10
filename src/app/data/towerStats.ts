@@ -10,6 +10,10 @@ export type TowerRegionStats = {
   occupiedUnits: number;
 };
 
+export function getTowerVacantUnits(tower: Pick<Tower, 'units' | 'occupiedUnits'>) {
+  return tower.occupiedUnits === null ? null : tower.units - tower.occupiedUnits;
+}
+
 export function getTowerRegionStats(towers: Tower[] = []): TowerRegionStats[] {
   return REGIONS.map((region) => {
     const regionTowers = towers.filter((tower) => tower.region === region);

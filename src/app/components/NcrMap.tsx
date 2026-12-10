@@ -5,10 +5,11 @@ import { getDashboardStats } from '../data/dashboardStats';
 import { Building2, ExternalLink, Minimize2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { REGIONS, type Region } from '../data/mockData';
+import type { Region } from '../data/mockData';
 import { formatMapViewBox, getCityBuildings, getCityMapLayout, ncrOverview, towerMapsUrl } from '../data/towerMap';
 import { useTowers } from '../context/TowersContext';
 import { RegionDetails } from './RegionDetails';
+import { cityColors } from './CityBadge';
 
 type MapRegion = {
   id: string;
@@ -18,11 +19,7 @@ type MapRegion = {
   labelX: number;
   labelY: number;
   labelSize?: number;
-  fill: string;
-  activeFill: string;
 };
-
-const paranaqueRegion = REGIONS.find((region) => region.includes('aque')) ?? 'Pasay';
 
 const mapRegions: MapRegion[] = [
   {
@@ -33,8 +30,6 @@ const mapRegions: MapRegion[] = [
     labelX: 236,
     labelY: 138,
     labelSize: 15,
-    fill: '#9ED5CB',
-    activeFill: '#63B7A8'
   },
   {
     id: 'Manila',
@@ -44,8 +39,6 @@ const mapRegions: MapRegion[] = [
     labelX: 94,
     labelY: 249,
     labelSize: 17,
-    fill: '#3B78CF',
-    activeFill: '#1F5FBA'
   },
   {
     id: 'Pasig',
@@ -55,8 +48,6 @@ const mapRegions: MapRegion[] = [
     labelX: 290,
     labelY: 292,
     labelSize: 17,
-    fill: '#9DD2B6',
-    activeFill: '#72BC94'
   },
   {
     id: 'Mandaluyong',
@@ -66,8 +57,6 @@ const mapRegions: MapRegion[] = [
     labelX: 206,
     labelY: 255,
     labelSize: 11,
-    fill: '#F1B37C',
-    activeFill: '#DD8F4D'
   },
   {
     id: 'Makati',
@@ -77,8 +66,6 @@ const mapRegions: MapRegion[] = [
     labelX: 189,
     labelY: 300,
     labelSize: 17,
-    fill: '#A891E3',
-    activeFill: '#8469D2'
   },
   {
     id: 'Taguig',
@@ -88,8 +75,6 @@ const mapRegions: MapRegion[] = [
     labelX: 240,
     labelY: 354,
     labelSize: 17,
-    fill: '#F3CC8D',
-    activeFill: '#E8AF5F'
   },
   {
     id: 'Pasay',
@@ -99,19 +84,15 @@ const mapRegions: MapRegion[] = [
     labelX: 115,
     labelY: 316,
     labelSize: 16,
-    fill: '#E98AAD',
-    activeFill: '#D75F8D'
   },
   {
     id: 'Paranaque',
-    region: paranaqueRegion,
-    label: 'Paranaque',
+    region: 'Parañaque',
+    label: 'Parañaque',
     d: 'M80 339 C109 350 137 348 176 342 C190 363 210 381 226 406 C221 449 226 501 218 567 C204 581 183 592 163 587 C155 558 136 533 124 504 C116 477 97 466 78 446 C82 411 77 373 80 339 Z',
     labelX: 156,
     labelY: 438,
     labelSize: 17,
-    fill: '#97D1E4',
-    activeFill: '#69B8D2'
   }
 ];
 
@@ -214,7 +195,7 @@ export function NcrMap() {
                       key={area.id}
                       ref={isActive ? selectedPath : undefined}
                       d={area.d}
-                      fill={isActive ? area.activeFill : area.fill}
+                      fill={cityColors[area.region]}
                       stroke={isActive ? 'var(--map-active-outline)' : 'var(--card)'}
                       strokeWidth={isActive ? 3 : 1.5}
                       strokeLinejoin="round"
@@ -271,7 +252,7 @@ export function NcrMap() {
             </div>
             {zoomedArea && (
               <div aria-live="polite" className="space-y-3">
-                <p className="text-xs text-muted-foreground">Marker positions are schematic. Click the city again to zoom out.</p>
+                <p className="text-xs text-muted-foreground">Marker positions are schematic.</p>
                 {selectedBuilding ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-info-border bg-info-soft p-3">
                     <div>
