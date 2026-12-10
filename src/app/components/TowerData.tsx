@@ -14,6 +14,12 @@ import { TowerSuggestionDialog } from './TowerSuggestionDialog';
 type SortField = 'name' | 'region' | 'occupancy' | 'dataYear';
 type SortDirection = 'asc' | 'desc';
 const PAGE_SIZE = 20;
+const sortLabels = {
+  name: 'Tower name',
+  region: 'City',
+  occupancy: 'Occupancy',
+  dataYear: 'Data year',
+} satisfies Record<SortField, string>;
 
 export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
   const { towers, loading, error } = useTowers();
@@ -127,11 +133,19 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
   };
 
   const SortIcon = ({ field }: { field: SortField }) => {
-    if (sortField !== field) return <ArrowUpDown className="w-4 h-4 ml-1 text-muted-foreground" />;
+    if (sortField !== field) return <ArrowUpDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />;
     return sortDirection === 'asc'
-      ? <ArrowUp className="w-4 h-4 ml-1 text-info-ink" />
-      : <ArrowDown className="w-4 h-4 ml-1 text-info-ink" />;
+      ? <ArrowUp aria-hidden="true" className="size-4 shrink-0 text-info-ink" />
+      : <ArrowDown aria-hidden="true" className="size-4 shrink-0 text-info-ink" />;
   };
+
+  const renderSortHeading = (field: SortField, centered = false) => (
+    <TableHead scope="col" className={centered ? 'text-center' : undefined} aria-sort={sortField === field ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}>
+      <button type="button" className="inline-flex items-center gap-1 py-2 hover:underline" onClick={() => handleSort(field)}>
+        {sortLabels[field]} <SortIcon field={field} />
+      </button>
+    </TableHead>
+  );
 
   if (loading) {
     return (
@@ -248,51 +262,33 @@ export function TowerData({ canSuggest = false }: { canSuggest?: boolean }) {
               <p className="text-sm text-muted-foreground mt-2">Try a different search or clear your filters.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table className="mobile-records">
+            <div className="tower-records">
+              <div className="tower-records-sort mb-4 items-end gap-2">
+                <div className="grid min-w-0 flex-1 gap-1.5 sm:flex-none">
+                  <label htmlFor="tower-records-sort" className="text-sm font-medium">Sort by</label>
+                  <Select value={sortField} onValueChange={value => handleSort(value as SortField)}>
+                    <SelectTrigger id="tower-records-sort" className="w-full sm:w-40"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(sortLabels).map(([field, label]) => <SelectItem key={field} value={field}>{label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button variant="outline" size="icon" aria-label={sortDirection === 'asc' ? 'Sort descending' : 'Sort ascending'} onClick={() => handleSort(sortField)}>
+                  <SortIcon field={sortField} />
+                </Button>
+              </div>
+              <Table className="tower-records-table" aria-label="Tower records">
                 <TableHeader>
                   <TableRow className="hover:bg-transparent border-border">
-                    <TableHead
-                      className="cursor-pointer select-none hover:bg-background transition-colors"
-                      onClick={() => handleSort('name')}
-                    >
-                      <div className="flex items-center">
-                        Tower Name
-                        <SortIcon field="name" />
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="cursor-pointer select-none hover:bg-background transition-colors"
-                      onClick={() => handleSort('region')}
-                    >
-                      <div className="flex items-center">
-                        City
-                        <SortIcon field="region" />
-                      </div>
-                    </TableHead>
-                    <TableHead>Address</TableHead>
-                    <TableHead className="text-center">Floors</TableHead>
-                    <TableHead className="text-center">Total Units</TableHead>
-                    <TableHead className="text-center">Est. Population</TableHead>
-                    <TableHead
-                      className="text-center cursor-pointer select-none hover:bg-background transition-colors"
-                      onClick={() => handleSort('occupancy')}
-                    >
-                      <div className="flex items-center justify-center">
-                        Occupancy
-                        <SortIcon field="occupancy" />
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="text-center cursor-pointer select-none hover:bg-background transition-colors"
-                      onClick={() => handleSort('dataYear')}
-                    >
-                      <div className="flex items-center justify-center">
-                        Data Year
-                        <SortIcon field="dataYear" />
-                      </div>
-                    </TableHead>
-                    {canSuggest && <TableHead>Actions</TableHead>}
+                    {renderSortHeading('name')}
+                    {renderSortHeading('region')}
+                    <TableHead scope="col">Address</TableHead>
+                    <TableHead scope="col" className="text-center">Floors</TableHead>
+                    <TableHead scope="col" className="text-center">Total units</TableHead>
+                    <TableHead scope="col" className="text-center">Est. population</TableHead>
+                    {renderSortHeading('occupancy', true)}
+                    {renderSortHeading('dataYear', true)}
+                    {canSuggest && <TableHead scope="col">Actions</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>

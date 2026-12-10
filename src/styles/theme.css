@@ -30,18 +30,52 @@
   .mobile-workspace button, .mobile-workspace select,
   .mobile-workspace [data-slot="select-trigger"], .mobile-workspace input { min-height: 44px; }
   .mobile-workspace h2 { font-size: 1.375rem; line-height: 1.4; }
-  .mobile-records, .mobile-records tbody { display: block; width: 100%; }
-  .mobile-records thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .mobile-records tbody { display: grid; gap: 1rem; }
-  .mobile-records tr { display: block; padding: 1rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); }
-  .mobile-records tr.hidden { display: none; }
-  .mobile-records td { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; white-space: normal; overflow-wrap: anywhere; padding: .4rem 0; font-size: .875rem; }
-  .mobile-records td[data-label]::before { content: attr(data-label); flex-shrink: 0; color: var(--muted-foreground); font-size: .75rem; }
-  .mobile-records td:first-child { font-size: 1rem; font-weight: 600; padding-bottom: .75rem; }
-  .mobile-records td:first-child::before, .mobile-records td[data-label="Actions"]::before { display: none; }
-  .mobile-records td[data-label="Actions"] { padding-top: .75rem; border-top: 1px solid var(--border); margin-top: .5rem; }
-  .mobile-records td[data-label="Actions"] > div { flex-wrap: wrap; width: 100%; }
-  .mobile-records td[data-label="Actions"] button { gap: .5rem; flex: 1; }
+}
+
+.tower-records { container: tower-records / inline-size; }
+.tower-records-sort { display: none; }
+.tower-records-table th,
+.tower-records-table td { white-space: normal; }
+.tower-records-table td[data-label="Tower"],
+.tower-records-table td[data-label="Address"] { overflow-wrap: anywhere; }
+
+@container tower-records (width < 52rem) {
+  .tower-records-sort { display: flex; }
+  .tower-records-table { display: block; }
+  .tower-records-table thead { display: none; }
+  .tower-records-table tbody { display: grid; gap: 1rem; }
+  .tower-records-table tbody tr {
+    display: block;
+    min-width: 0;
+    padding: clamp(.75rem, 3cqi, 1rem);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+  }
+  .tower-records-table td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .4rem 0;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+  .tower-records-table td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    color: var(--muted-foreground);
+    font-size: .75rem;
+    text-align: start;
+  }
+  .tower-records-table td:first-child { font-size: 1rem; font-weight: 600; text-align: start; }
+  .tower-records-table td:first-child::before,
+  .tower-records-table td[data-label="Actions"]::before { display: none; }
+  .tower-records-table td[data-label="Actions"] {
+    margin-top: .5rem;
+    padding-top: .75rem;
+    border-top: 1px solid var(--border);
+  }
+  .tower-records-table td[data-label="Actions"] button { flex: 1; }
 }
 
 .analytics-chart {
