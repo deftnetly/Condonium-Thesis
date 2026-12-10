@@ -13,14 +13,14 @@ export interface User {
 
 export const profileNameMaxLength = 100;
 
-type AuthResult = { success: boolean; error?: string };
-
 interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  signup: (name: string, email: string, password: string) => Promise<AuthResult & { needsEmailConfirmation?: boolean }>;
-  verifySignupCode: (email: string, token: string) => Promise<AuthResult>;
-  resendSignupCode: (email: string) => Promise<AuthResult>;
+  signup: (name: string, email: string, password: string) => Promise<{
+    success: boolean;
+    error?: string;
+    needsEmailConfirmation?: boolean;
+  }>;
   sendPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
   updateProfileName: (name: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
@@ -192,20 +192,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const completeSignup = async (userId: string, email: string): Promise<AuthResult> => {
-    const profile = await getProfile(userId, email).catch((error) => {
-      console.error('Profile load failed after signup:', error);
-      return null;
-    });
-    if (!profile) {
-      await supabase?.auth.signOut({ scope: 'local' });
-      return { success: false, error: 'Your account is ready. Go back to login to try signing in.' };
-    }
-
-    setUser(profile);
-    return { success: true };
-  };
-
   const signup: AuthContextType['signup'] = async (name, email, password) => {
     if (!supabase) return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
 
@@ -222,7 +208,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { name: trimmedName } },
+          options: {
+            emailRedirectTo: `${window.location.origin}/login`,
+            data: { name: trimmedName },
+          },
         }),
         'Sign up request'
       );
@@ -231,41 +220,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       if (!data.session) return { success: true, needsEmailConfirmation: true };
 
-      return await completeSignup(data.user.id, data.user.email);
+      const profile = await getProfile(data.user.id, data.user.email);
+      if (!profile) {
+        await supabase.auth.signOut({ scope: 'local' });
+        return { success: false, error: 'Your account was created. Please try signing in.' };
+      }
+      setUser(profile);
+      return { success: true };
     } catch (error) {
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Unable to create your account.',
       };
-    }
-  };
-
-  const verifySignupCode: AuthContextType['verifySignupCode'] = async (email, token) => {
-    if (!supabase) return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
-
-    try {
-      const { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
-      if (error?.code === 'otp_expired') {
-        return { success: false, error: 'That code is incorrect or has expired. Try again or request a new code.' };
-      }
-      if (error || !data.session || !data.user?.email) {
-        return { success: false, error: error?.message ?? 'Unable to verify your email.' };
-      }
-
-      return await completeSignup(data.user.id, data.user.email);
-    } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : 'Unable to verify your email.' };
-    }
-  };
-
-  const resendSignupCode: AuthContextType['resendSignupCode'] = async (email) => {
-    if (!supabase) return { success: false, error: supabaseConfigError ?? 'Supabase is not configured.' };
-
-    try {
-      const { error } = await withTimeout(supabase.auth.resend({ email, type: 'signup' }), 'Resend code request');
-      return error ? { success: false, error: error.message } : { success: true };
-    } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : 'Unable to resend the code.' };
     }
   };
 
@@ -304,7 +270,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, login, signup, verifySignupCode, resendSignupCode, sendPasswordReset, updateProfileName, logout, isAuthenticated: !!user, loading, configError: supabaseConfigError }}
+      value={{ user, login, signup, sendPasswordReset, updateProfileName, logout, isAuthenticated: !!user, loading, configError: supabaseConfigError }}
     >
       {children}
     </AuthContext.Provider>
