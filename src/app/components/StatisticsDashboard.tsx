@@ -26,6 +26,9 @@ export function StatisticsDashboard() {
 
   const selectedYear = yearFilter ?? (towers.length ? Math.max(...towers.map(t => t.dataYear)) : 2026);
   const yearLabel = selectedYear === 'All' ? 'All Years' : String(selectedYear);
+  const hasLaterEstimates = selectedYear !== 'All' && towers.some(tower =>
+    tower.dataYear > selectedYear && tower.occupiedUnits !== null && (selectedRegion === 'All' || tower.region === selectedRegion)
+  );
   const towerStats = getDashboardStats(towers, selectedYear, selectedRegion);
   const comparisonYear = selectedYear === 'All' ? null : selectedYear;
   const pastYears = [...new Set(towers.filter(tower => (selectedRegion === 'All' || tower.region === selectedRegion) && comparisonYear !== null && tower.dataYear < comparisonYear).map(tower => tower.dataYear))].sort((a, b) => b - a);
@@ -198,7 +201,7 @@ export function StatisticsDashboard() {
             <CardTitle className="text-base">Estimated Population Trend</CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4 pt-0">
-            <PopulationTrendChart data={towerStats.history} />
+            <PopulationTrendChart data={towerStats.history} onShowAllYears={hasLaterEstimates ? () => setYearFilter('All') : undefined} />
           </CardContent>
         </Card>
 
