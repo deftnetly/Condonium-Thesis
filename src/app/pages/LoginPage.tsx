@@ -1,7 +1,7 @@
 import { BrandMark } from '../components/BrandMark';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { Eye, EyeOff, ArrowRight, Mail, LockKeyhole, MapPin, ChartNoAxesCombined } from 'lucide-react';
 import { Button } from '../components/ui/button';
@@ -18,6 +18,7 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const { login, sendPasswordReset, configError } = useAuth();
+  const { state } = useLocation();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -29,7 +30,7 @@ export function LoginPage() {
     const result = await login(email.trim(), password);
 
     if (result.success) {
-      navigate('/dashboard');
+      navigate({ pathname: '/dashboard', search: state?.dashboardSearch, hash: state?.dashboardHash }, { replace: true });
     } else {
       setError(result.error ?? 'Invalid email or password');
     }
